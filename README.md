@@ -50,7 +50,8 @@ Read `episodes/EPISODE_GUIDE.md`. In short, each `episodes/ep-XXX.json` has:
 - `lines[]`, each with `tts` (what the voice says, numbers written as words), `caps` (on-screen captions: `|` splits chunks, `*` marks the one yellow word; digits are fine here) and `scenes`.
 - `post`: YouTube title, description and tags. `cover`: the thumbnail.
 
-Scene types (see `engine/src/scenes.js`): `alert` · `rules` · `calc` · `shop` · `buy` (items: `cars penthouse jet yacht island stadium hotels mall jewellery shopping`) · `panic` · `idea` · `race` · `talk` · `endcard` · `cover`.
+Scene types (see `engine/src/scenes.js`): `wake` · `street` (`mode`: busy / empty / night) · `news` · `office` · `press` · `alert` · `rules` · `calc` · `shop` · `buy` (items: `cars penthouse jet yacht island stadium hotels mall jewellery shopping`) · `panic` · `idea` · `race` · `talk` · `endcard` · `cover`.
+Any scene can show the hero invisible (`"invisible": true`). Money episodes set `balance`; other episodes leave it out and the counter is hidden.
 A scene starts at its line (or at `"from": "<word>"`); `"at": "<word>"` is when its big moment lands (the SOLD stamp, the money drop).
 
 ## Local test (free, no voice)
