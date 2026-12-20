@@ -1,0 +1,19 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>What If: stickman shorts</title>
+<style>
+@font-face { font-family: 'Poppins'; font-weight: 700; src: url('fonts/Poppins-Bold.ttf') format('truetype'); }
+html, body { margin: 0; background: #111; height: 100%; }
+body { display: flex; align-items: center; justify-content: center; }
+canvas { display: block; height: 100vh; width: auto; max-width: 100vw; object-fit: contain; }
+body.capture canvas { height: auto; width: auto; }
+#play { position: fixed; font: 700 28px Poppins, sans-serif; padding: 18px 36px; border: 0; border-radius: 40px; background: #f2b52a; color: #221c22; cursor: pointer; }
+</style></head>
+<body>
+<canvas id="cv" width="1080" height="1920"></canvas>
+<button id="play" hidden>▶ PLAY</button>
+<script>if (location.search.includes('capture')) document.body.className = 'capture';</script>
+<!-- classic scripts: drawing primitives (lib.js) and the stickman rig (stick.js) as globals -->
+<script src="src/core/lib.js"></script>
+<script src="src/core/stick.js"></script>
+<script type="module" src="src/main.js"></script>
+</body></html>

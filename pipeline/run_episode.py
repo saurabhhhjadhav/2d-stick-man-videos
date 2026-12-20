@@ -1,0 +1,226 @@
+"""Make (and optionally publish) one What-If episode.
+
+  python pipeline/run_episode.py                     next episode from state/progress.json, ElevenLabs voice, upload to Drive
+  python pipeline/run_episode.py --ep 3              a specific episode
+  python pipeline/run_episode.py --ep 1 --audio my.mp3   your own recorded voice instead of ElevenLabs (word times estimated)
+  python pipeline/run_episode.py --ep 1 --estimate   no voice at all (free silent test render, word times estimated)
+  python pipeline/run_episode.py --no-upload         render only (renders/ep-XXX.mp4)
+  python pipeline/run_episode.py --ep 1 --check      validate the episode file only (money adds up, scenes exist, words found)
+
+Env (GitHub secrets): ELEVENLABS_API_KEY · ELEVENLABS_VOICE_ID · ELEVENLABS_MODEL (default eleven_multilingual_v2)
+                      GOOGLE_CLIENT_ID · GOOGLE_CLIENT_SECRET · GOOGLE_REFRESH_TOKEN (Drive upload, see README)
+"""
+import argparse, base64, json, os, re, shutil, subprocess, sys, time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ENGINE, BUILD, RENDERS, STATE = ROOT / 'engine', ROOT / 'build', ROOT / 'renders', ROOT / 'state' / 'progress.json'
+OUTRO = 0.9
+SR_V = 44100
+
+
+def log(*a): print('[run_episode]', *a, flush=True)
+def sh(*cmd, cwd=None, env=None):
+    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, env=env)
+    out = (r.stdout or '') + (r.stderr or '')
+    if r.returncode: raise SystemExit(f'FAILED: {" ".join(map(str, cmd))}\n{out[-3000:]}')
+    return out
+def duration(f): return float(sh('ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(f)).strip())
+def fmt(n):
+    s = str(int(n)); head, tail = s[:-3], s[-3:]
+    while len(head) > 2: tail = head[-2:] + ',' + tail; head = head[:-2]
+    return '₹' + (head + ',' + tail if head else tail)
+
+
+def tts_text(t):
+    """What ElevenLabs reads: ellipses become full stops (they cause hesitations), spaces tidied."""
+    t = t.replace('…', '.').replace('...', '.')
+    return re.sub(r'\s+', ' ', t).strip()
+
+
+def validate(ep):
+    assert ep.get('lines'), 'episode has no lines'
+    spent = 0
+    for i, ln in enumerate(ep['lines']):
+        assert ln.get('tts'), f'line {i} missing "tts" (what the voice says)'
+        for chunk in (ln.get('caps') or '').split('|'):
+            if chunk.strip(): assert chunk.count('*') == 1, f'line {i} caption chunk "{chunk.strip()}" needs exactly one *yellow word'
+        for sc in ln.get('scenes', []):
+            assert 'type' in sc, f'line {i}: a scene without "type"'
+            for k in ('at', 'from', 'coin_at'):
+                if sc.get(k): assert sc[k].lower() in tts_text(ln['tts']).lower(), f'line {i}: "{k}": "{sc[k]}" is not a spoken word of this line'
+            spent += int(sc.get('spend', 0))
+    if ep.get('balance') is not None and ep.get('must_spend_all', True):
+        bal = int(ep['balance'])
+        assert spent == bal, f'money does not add up: balance {fmt(bal)} but the scenes spend {fmt(spent)} (difference {fmt(abs(bal - spent))})'
+    return spent
+
+
+# ---------- voice (ElevenLabs with per-character timestamps) ----------
+def _decode(mp3_bytes):
+    import numpy as np
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-i', 'pipe:0', '-ac', '1', '-ar', str(SR_V), '-f', 'f32le', 'pipe:1'], input=mp3_bytes, capture_output=True, check=True)
+    return np.frombuffer(r.stdout, dtype=np.float32).copy()
+
+
+def _tts_line(text, prev, nxt, key, voice, model, vs):
+    import requests
+    body = {'text': text, 'model_id': model, 'voice_settings': vs}
+    if prev: body['previous_text'] = prev
+    if nxt: body['next_text'] = nxt
+    for attempt in range(3):
+        r = requests.post(f'https://api.elevenlabs.io/v1/text-to-speech/{voice}/with-timestamps?output_format=mp3_44100_128',
+                          headers={'xi-api-key': key, 'Content-Type': 'application/json'}, json=body, timeout=120)
+        if r.ok: break
+        log(f'ElevenLabs error {r.status_code}: {r.text[:300]}')
+        if r.status_code in (400, 401, 402, 403, 404, 422): raise SystemExit(f'ElevenLabs refused the request ({r.status_code}); fix the key, voice or plan, then re-run')
+        time.sleep(5 * (attempt + 1))
+    else: raise SystemExit('ElevenLabs failed 3 times')
+    j = r.json(); audio = _decode(base64.b64decode(j['audio_base64']))
+    al = j['alignment']; cs, ce, ch = al['character_start_times_seconds'], al['character_end_times_seconds'], al['characters']
+    words, cur = [], None
+    for i, c in enumerate(ch):
+        if c.strip():
+            if cur is None: cur = [cs[i], ce[i]]
+            else: cur[1] = ce[i]
+        elif cur is not None: words.append(tuple(cur)); cur = None
+    if cur is not None: words.append(tuple(cur))
+    return audio, words
+
+
+def elevenlabs(ep, out_mp3):
+    import numpy as np
+    key, voice = os.environ['ELEVENLABS_API_KEY'], os.environ.get('ELEVENLABS_VOICE_ID')
+    if not voice: raise SystemExit('ELEVENLABS_VOICE_ID is not set')
+    model = os.environ.get('ELEVENLABS_MODEL', 'eleven_multilingual_v2')
+    vs = ep.get('voice_settings', {'stability': 0.5, 'similarity_boost': 0.8, 'style': 0.25, 'use_speaker_boost': True})
+    texts = [tts_text(ln['tts']) for ln in ep['lines']]
+    parts, lines, t = [], [], 0.0
+    for i, tx in enumerate(texts):
+        prev = ' '.join(texts[max(0, i - 2):i]); nxt = texts[i + 1] if i + 1 < len(texts) else ''
+        a, w = _tts_line(tx, prev, nxt, key, voice, model, vs)
+        s0 = max(0.0, (w[0][0] if w else 0) - 0.04); e0 = min(len(a) / SR_V, (w[-1][1] if w else len(a) / SR_V) + 0.08)
+        a = a[int(s0 * SR_V):int(e0 * SR_V)]; w = [(s - s0, e - s0) for s, e in w]          # trim silence at both ends
+        lines.append([(s + t, e + t) for s, e in w])
+        gap = 0.28 if re.search(r'[.?!।]$', tx) else 0.12
+        parts += [a, np.zeros(int(gap * SR_V), np.float32)]; t += len(a) / SR_V + gap
+        log(f'  line {i}: {len(a) / SR_V:.1f}s')
+    full = np.concatenate(parts)
+    raw = out_mp3.with_suffix('.raw.f32'); raw.write_bytes(full.astype(np.float32).tobytes())
+    sh('ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR_V), '-ac', '1', '-i', str(raw),
+       '-af', 'highpass=f=70,acompressor=threshold=-20dB:ratio=2.5:attack=5:release=90,loudnorm=I=-16:TP=-1.5:LRA=7',
+       '-ar', str(SR_V), '-b:a', '192k', str(out_mp3))
+    raw.unlink()
+    return lines
+
+
+def estimate(ep, gap=0.32, t0=0.3):
+    """Word times without a voice: ~0.12 s + 0.06 s per letter (Hindi pace)."""
+    t, res = t0, []
+    for ln in ep['lines']:
+        tw = []
+        for w in tts_text(ln['tts']).split():
+            d = 0.12 + len(w) * 0.06; tw.append((t, t + d * 0.9)); t += d + (0.16 if re.search(r'[,:]$', w) else 0.28 if re.search(r'[.?!।]$', w) else 0)
+        res.append(tw); t += gap
+    # calibrate to a narrator's real pace (~14 characters a second after the speed-up), so test renders match real ones
+    target = t0 + sum(len(ln['tts']) for ln in ep['lines']) / 14.0
+    f = target / t
+    return [[(s * f, e * f) for s, e in tw] for tw in res], target
+
+
+def word_list(ep, tts_times):
+    words, out_lines = [], []
+    for i, (ln, tw) in enumerate(zip(ep['lines'], tts_times)):
+        toks = tts_text(ln['tts']).split()
+        if len(tw) != len(toks): log(f'note: line {i} has {len(toks)} words but {len(tw)} timings; matching by position')
+        for k, w in enumerate(toks):
+            s, e = tw[min(k, len(tw) - 1)] if tw else (0, 0.1)
+            words.append({'w': w, 'line': i, 's': round(s, 3), 'e': round(e, 3)})
+        lw = [w for w in words if w['line'] == i]
+        for a, b in zip(lw, lw[1:]):
+            if b['s'] <= a['s']: b['s'] = round(a['s'] + 0.06, 3)
+        out_lines.append({'i': i, 'text': ln['tts'], 'start': lw[0]['s'], 'end': max(tw[-1][1] if tw else 0, lw[-1]['s'] + 0.1)})
+    return words, out_lines
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--ep', type=int); ap.add_argument('--audio'); ap.add_argument('--estimate', action='store_true')
+    ap.add_argument('--no-upload', action='store_true'); ap.add_argument('--draft', action='store_true'); ap.add_argument('--check', action='store_true')
+    a = ap.parse_args()
+    state = json.loads(STATE.read_text()) if STATE.exists() else {'next_ep': 1, 'log': []}
+    n = a.ep or state['next_ep']
+    epf = ROOT / 'episodes' / f'ep-{n:03d}.json'
+    if not epf.exists(): raise SystemExit(f'No episode file for episode {n}: {epf.name}. Add it (or the queue is empty).')
+    ep = json.loads(epf.read_text()); spent = validate(ep)
+    log(f'episode {n}: {ep.get("title")} · spends {fmt(spent)}' if ep.get('balance') else f'episode {n}: {ep.get("title")}')
+
+    if BUILD.exists(): shutil.rmtree(BUILD)
+    shutil.copytree(ENGINE, BUILD); (BUILD / 'data').mkdir(exist_ok=True)
+    mp3 = BUILD / 'data' / 'voice.mp3'
+
+    if a.estimate or a.check:
+        tts_times, end = estimate(ep); audio_dur = end
+    elif a.audio:
+        shutil.copy(a.audio, mp3); audio_dur = duration(mp3)
+        tts_times, end = estimate(ep); f = (audio_dur - 0.3) / end
+        tts_times = [[(s * f, e * f) for s, e in tw] for tw in tts_times]
+    else:
+        tts_times = elevenlabs(ep, mp3); audio_dur = duration(mp3)
+    speed = float(ep.get('speed', os.environ.get('VOICE_SPEED', '1.1')))
+    if not (a.estimate or a.check) and abs(speed - 1) > 0.01:
+        fast = BUILD / 'data' / 'voice_fast.mp3'
+        sh('ffmpeg', '-v', 'error', '-y', '-i', str(mp3), '-filter:a', f'atempo={speed}', '-b:a', '160k', str(fast))
+        fast.replace(mp3); audio_dur = duration(mp3)
+        tts_times = [[(s0 / speed, e0 / speed) for s0, e0 in tw] for tw in tts_times]
+        log(f'voice sped up x{speed}')
+    if not (a.estimate or a.check):
+        chars = sum(len(l['tts']) for l in ep['lines']); exp = chars / 13.0 / speed
+        log(f'voice {audio_dur:.1f}s (expected ~{exp:.0f}s)')
+        if not (0.45 * exp < audio_dur < 2.2 * exp): raise SystemExit('voice length looks wrong: refusing to publish')
+        sh('ffmpeg', '-v', 'error', '-y', '-i', str(mp3), '-ar', '48000', '-ac', '2', str(BUILD / 'data' / 'narration.wav'))
+
+    words, lines = word_list(ep, tts_times)
+    dur = round(max(audio_dur, lines[-1]['end']) + OUTRO, 3)
+    (BUILD / 'data' / 'words.json').write_text(json.dumps(words, ensure_ascii=False, indent=1))
+    (BUILD / 'data' / 'lines.json').write_text(json.dumps({'duration': dur, 'lines': lines}, ensure_ascii=False, indent=1))
+    script = {k: ep[k] for k in ('balance', 'music', 'maxShot', 'cover') if k in ep}; script['title'] = ep.get('title', ''); script['lines'] = ep['lines']
+    (BUILD / 'script.json').write_text(json.dumps(script, ensure_ascii=False, indent=1))
+
+    chk = sh('node', 'tools/capture.mjs', 'check', cwd=BUILD)
+    if 'CHECK OK' not in chk: raise SystemExit('engine check failed:\n' + chk[-3000:])
+    log(f'check ok · {dur:.1f} s')
+    if a.check: print(chk); return
+    sh('node', 'tools/capture.mjs', 'cues', cwd=BUILD)
+    sh(sys.executable, 'tools/mix.py', '.', cwd=BUILD)
+    RENDERS.mkdir(exist_ok=True)
+    out = RENDERS / f'ep-{n:03d}.mp4'
+    sh('node', 'tools/capture.mjs', 'video', str(out), *(['--draft'] if a.draft else []), cwd=BUILD)
+    thumb_dir = BUILD / 'thumb'
+    r = subprocess.run(['node', 'tools/capture.mjs', 'frames', str(thumb_dir), '0.5'], cwd=BUILD, capture_output=True, text=True, env={**os.environ, 'QS': '&cover=1'})
+    thumb = RENDERS / f'ep-{n:03d}-thumbnail.jpg'
+    if r.returncode == 0 and list(thumb_dir.glob('*.jpg')): shutil.copy(sorted(thumb_dir.glob('*.jpg'))[0], thumb)
+    else: log('thumbnail failed (video still fine):', (r.stderr or '')[-300:]); thumb = None
+    sh('node', 'tools/capture.mjs', 'sheet', str(RENDERS / f'ep-{n:03d}-sheet.jpg'), '1.5', '8', cwd=BUILD)
+    vd = duration(out); log(f'rendered {out.name} ({vd:.1f}s, {out.stat().st_size / 1e6:.1f} MB)')
+    if abs(vd - dur) > 1.0: raise SystemExit('rendered length does not match the timeline')
+
+    link = None
+    if not a.no_upload and not a.estimate:
+        from upload_drive import upload, upload_thumbnail
+        post = ep.get('post', {})
+        link = upload(out, f'What If {n:02d} - {ep.get("title", "")}.mp4', post.get('title', ''), post.get('description', ''), post.get('tags', []))
+        log('uploaded:', link)
+        if thumb:
+            try: log('thumbnail:', upload_thumbnail(thumb, f'What If {n:02d} - {ep.get("title", "")} - thumbnail.jpg'))
+            except Exception as ex: log('thumbnail upload failed (video already uploaded):', ex)
+        if not a.ep or a.ep == state['next_ep']:
+            state['next_ep'] = n + 1
+        state.setdefault('log', []).append({'ep': n, 'title': ep.get('title'), 'at': time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime()), 'drive': link})
+        STATE.parent.mkdir(exist_ok=True); STATE.write_text(json.dumps(state, indent=1, ensure_ascii=False))
+    print(json.dumps({'ep': n, 'video': str(out), 'drive': link}, ensure_ascii=False))
+
+
+if __name__ == '__main__':
+    sys.path.insert(0, str(Path(__file__).parent))
+    main()
