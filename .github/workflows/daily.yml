@@ -3,7 +3,7 @@ name: Daily What-If short
 on:
   schedule:
     # GitHub often starts scheduled jobs late or skips them at busy times, so there is one main time and two backups.
-    # The guard step makes sure only one posts per day.
+    # The guard step skips a scheduled run if anything was posted in the last 12 hours (so only one per day).
     - cron: '17 12 * * *'       # 5:47 PM IST (main)
     - cron: '48 12 * * *'       # 6:18 PM IST (backup, only runs if the main one didn't post)
     - cron: '23 13 * * *'       # 6:53 PM IST (extra backup)
@@ -16,6 +16,10 @@ on:
         description: 'Upload to Drive (and so post)?'
         type: boolean
         default: true
+      force:
+        description: 'Post again even if this episode was already posted'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -38,22 +42,21 @@ jobs:
       DRIVE_FOLDER_NAME: ${{ vars.DRIVE_FOLDER_NAME || 'What If - Ready to post' }}
     steps:
       - uses: actions/checkout@v4
-      - name: Already posted today? (scheduled runs only)
+      - name: Posted in the last 12 hours? (scheduled runs only)
         id: guard
         run: |
           if [ "${{ github.event_name }}" = "schedule" ]; then
             python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, datetime
-          ist = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
-          today = datetime.datetime.now(ist).date()
+          now = datetime.datetime.now(datetime.timezone.utc)
           log = json.load(open('state/progress.json')).get('log', [])
-          done = False
+          recent = False
           for e in log:
               try:
                   t = datetime.datetime.strptime(e['at'], '%Y-%m-%d %H:%M UTC').replace(tzinfo=datetime.timezone.utc)
-                  done = done or t.astimezone(ist).date() == today
+                  recent = recent or (now - t).total_seconds() < 12 * 3600
               except Exception: pass
-          print('skip=' + ('true' if done else 'false'))
+          print('skip=' + ('true' if recent else 'false'))
           PY
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
@@ -76,6 +79,7 @@ jobs:
           ARGS=""
           if [ -n "${{ github.event.inputs.ep }}" ]; then ARGS="$ARGS --ep ${{ github.event.inputs.ep }}"; fi
           if [ "${{ github.event.inputs.upload }}" = "false" ]; then ARGS="$ARGS --no-upload"; fi
+          if [ "${{ github.event.inputs.force }}" = "true" ]; then ARGS="$ARGS --force"; fi
           python pipeline/run_episode.py $ARGS
       - name: Keep the video, thumbnail + contact sheet (14 days)
         if: always() && steps.guard.outputs.skip != 'true'

@@ -122,8 +122,9 @@ def estimate(ep, gap=0.32, t0=0.3):
         for w in tts_text(ln['tts']).split():
             d = 0.12 + len(w) * 0.06; tw.append((t, t + d * 0.9)); t += d + (0.16 if re.search(r'[,:]$', w) else 0.28 if re.search(r'[.?!।]$', w) else 0)
         res.append(tw); t += gap
-    # calibrate to a narrator's real pace (~14 characters a second after the speed-up), so test renders match real ones
-    target = t0 + sum(len(ln['tts']) for ln in ep['lines']) / 14.0
+    # calibrate to the real ElevenLabs Hindi pace (~8 characters a second before the speed-up), so test renders match real ones
+    sp = float(ep.get('speed', os.environ.get('VOICE_SPEED', '1.25')))
+    target = t0 + sum(len(ln['tts']) for ln in ep['lines']) / (8.0 * sp)
     f = target / t
     return [[(s * f, e * f) for s, e in tw] for tw in res], target
 
@@ -147,12 +148,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--ep', type=int); ap.add_argument('--audio'); ap.add_argument('--estimate', action='store_true')
     ap.add_argument('--no-upload', action='store_true'); ap.add_argument('--draft', action='store_true'); ap.add_argument('--check', action='store_true')
+    ap.add_argument('--force', action='store_true', help='upload even if this episode was already posted')
     a = ap.parse_args()
     state = json.loads(STATE.read_text()) if STATE.exists() else {'next_ep': 1, 'log': []}
     n = a.ep or state['next_ep']
     epf = ROOT / 'episodes' / f'ep-{n:03d}.json'
     if not epf.exists(): raise SystemExit(f'No episode file for episode {n}: {epf.name}. Add it (or the queue is empty).')
     ep = json.loads(epf.read_text()); spent = validate(ep)
+    posted = [e for e in state.get('log', []) if e.get('ep') == n]
+    if posted and not (a.no_upload or a.estimate or a.check or a.force):
+        raise SystemExit(f'episode {n} was already posted on {posted[-1]["at"]} ({posted[-1].get("drive")}). Not uploading it again. Use --force (or the workflow\'s "force" box) if you really want a second copy.')
     log(f'episode {n}: {ep.get("title")} · spends {fmt(spent)}' if ep.get('balance') else f'episode {n}: {ep.get("title")}')
 
     if BUILD.exists(): shutil.rmtree(BUILD)
@@ -167,7 +172,7 @@ def main():
         tts_times = [[(s * f, e * f) for s, e in tw] for tw in tts_times]
     else:
         tts_times = elevenlabs(ep, mp3); audio_dur = duration(mp3)
-    speed = float(ep.get('speed', os.environ.get('VOICE_SPEED', '1.1')))
+    speed = float(ep.get('speed', os.environ.get('VOICE_SPEED', '1.25')))
     if not (a.estimate or a.check) and abs(speed - 1) > 0.01:
         fast = BUILD / 'data' / 'voice_fast.mp3'
         sh('ffmpeg', '-v', 'error', '-y', '-i', str(mp3), '-filter:a', f'atempo={speed}', '-b:a', '160k', str(fast))
@@ -175,7 +180,7 @@ def main():
         tts_times = [[(s0 / speed, e0 / speed) for s0, e0 in tw] for tw in tts_times]
         log(f'voice sped up x{speed}')
     if not (a.estimate or a.check):
-        chars = sum(len(l['tts']) for l in ep['lines']); exp = chars / 13.0 / speed
+        chars = sum(len(l['tts']) for l in ep['lines']); exp = chars / 8.0 / speed
         log(f'voice {audio_dur:.1f}s (expected ~{exp:.0f}s)')
         if not (0.45 * exp < audio_dur < 2.2 * exp): raise SystemExit('voice length looks wrong: refusing to publish')
         sh('ffmpeg', '-v', 'error', '-y', '-i', str(mp3), '-ar', '48000', '-ac', '2', str(BUILD / 'data' / 'narration.wav'))
@@ -203,6 +208,8 @@ def main():
     else: log('thumbnail failed (video still fine):', (r.stderr or '')[-300:]); thumb = None
     sh('node', 'tools/capture.mjs', 'sheet', str(RENDERS / f'ep-{n:03d}-sheet.jpg'), '1.5', '8', cwd=BUILD)
     vd = duration(out); log(f'rendered {out.name} ({vd:.1f}s, {out.stat().st_size / 1e6:.1f} MB)')
+    if vd > 178: raise SystemExit(f'video is {vd:.0f}s: over the 3-minute Shorts limit. Shorten the script (or raise "speed").')
+    if vd > 95: log(f'WARNING: {vd:.0f}s is long for a short (aim for 60-90 s); trim the next scripts')
     if abs(vd - dur) > 1.0: raise SystemExit('rendered length does not match the timeline')
 
     link = None
