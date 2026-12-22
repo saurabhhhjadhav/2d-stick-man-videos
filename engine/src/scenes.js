@@ -175,6 +175,7 @@ function newspaper(c, x, y, w, h, rot, o, t) {
   rrect(c, -w / 2, -h / 2, w, h, 6); c.fillStyle = '#efe8d6'; c.fill(); c.shadowColor = 'transparent'; c.lineWidth = 5; c.strokeStyle = '#3a3226'; c.stroke();
   const R = rng(7); for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(120,100,70,${0.03 + R() * 0.05})`; c.beginPath(); c.arc(-w / 2 + R() * w, -h / 2 + R() * h, 20 + R() * 60, 0, TAU); c.fill(); }
   if (o.blank) { c.restore(); return; }
+  if (o.old) { c.save(); rrect(c, -w / 2, -h / 2, w, h, 6); c.fillStyle = 'rgba(200,150,60,.35)'; c.fill(); c.restore(); }
   text(c, 'दैनिक समाचार', 0, -h / 2 + 80, 86, '#1a1612'); line(c, -w / 2 + 30, -h / 2 + 140, w / 2 - 30, -h / 2 + 140, 6, '#1a1612');
   const dk = o.dateK || 0; text(c, 'शहर संस्करण', -w / 2 + 170, -h / 2 + 175, 30, '#3a3226');
   c.save(); c.translate(w / 2 - 170, -h / 2 + 178); c.scale(1 + 0.35 * dk, 1 + 0.35 * dk); text(c, o.date || '24 DECEMBER', 0, 0, 34, dk > 0 ? '#c4142a' : '#3a3226');
@@ -185,12 +186,13 @@ function newspaper(c, x, y, w, h, rot, o, t) {
   text(c, o.headline || 'लापता!', 0, -h / 2 + 285, 80, '#1a1612');
   rrect(c, -w / 2 + 40, -h / 2 + 350, w * 0.48, w * 0.5, 4); c.fillStyle = '#c9c2b0'; c.fill(); c.lineWidth = 5; c.strokeStyle = '#1a1612'; c.stroke();
   c.save(); rrect(c, -w / 2 + 40, -h / 2 + 350, w * 0.48, w * 0.5, 4); c.clip(); c.filter = 'grayscale(1) contrast(1.2)';
-  drawStick(c, { ...HERO, x: -w / 2 + 40 + w * 0.24, y: -h / 2 + 350 + w * 0.5 + 330, s: 640, face: { eyes: 'normal', mouth: 'smile' }, shadow: false }); c.filter = 'none'; c.restore();
+  drawStick(c, { ...HERO, ...(o.cols ? { cols: o.cols } : {}), x: -w / 2 + 40 + w * 0.24, y: -h / 2 + 350 + w * 0.5 + 330, s: 640, face: { eyes: 'normal', mouth: 'smile' }, shadow: false }); c.filter = 'none'; c.restore();
   if (pk > 0) { c.save(); c.globalAlpha = pk; c.beginPath(); c.rect(-w / 2 + 40, -h / 2 + 350, w * 0.48, w * 0.5); c.lineWidth = 9; c.strokeStyle = '#c4142a'; c.stroke(); c.restore(); }
   const tx = -w / 2 + 70 + w * 0.48, tw = w / 2 - 40 - tx;
   c.font = '700 30px Poppins'; c.fillStyle = '#1a1612'; c.textAlign = 'left'; c.textBaseline = 'top';
   const body = (o.caption || 'शाम 7 बजे के बाद ये लड़का किसी को नहीं दिखा।').split(' '); let ln = '', yy = -h / 2 + 360;
   for (const wd of body) { const tst = ln ? ln + ' ' + wd : wd; if (c.measureText(tst).width > tw) { c.fillText(ln, tx, yy); ln = wd; yy += 44; } else ln = tst; } c.fillText(ln, tx, yy);
+  if (o.stamp && o.stampK > 0) { c.save(); c.translate(-w * 0.1, -h * 0.02); c.rotate(-0.14); const k = backOut(Math.min(1, o.stampK)); c.scale(2.2 - 1.2 * k, 2.2 - 1.2 * k); c.globalAlpha = Math.min(1, o.stampK * 2); rrect(c, -330, -70, 660, 140, 14); c.fillStyle = 'rgba(245,238,222,.96)'; c.fill(); c.lineWidth = 12; c.strokeStyle = '#c4142a'; c.stroke(); text(c, o.stamp, 0, 4, 80, '#c4142a'); c.restore(); }
   for (let i = 0; i < 14; i++) { const yy2 = -h / 2 + 380 + w * 0.5 + i * 34; if (yy2 > h / 2 - 30) break; line(c, -w / 2 + 40, yy2, w / 2 - 40 - (i % 3) * 60, yy2, 9, 'rgba(60,50,40,.28)'); }
   c.restore();
 }
@@ -341,7 +343,7 @@ export const SCENES = {
   paper(p, { at }) {
     const ta = at(p.at, 0.8), stage = p.stage || 'date';
     const cam = stage === 'date' ? [790, 560] : stage === 'photo' ? [400, 760] : [540, 900];
-    return { cam, zoom: stage === 'blank' ? 0.05 : 0.18, note: 'paper ' + stage, cues: [[ta, stage === 'blank' ? 'scratch' : stage === 'photo' ? 'slam' : 'thud']],
+    return { cam, zoom: stage === 'blank' ? 0.05 : 0.18, note: 'paper ' + stage, cues: [[ta, p.hit || (stage === 'blank' ? 'scratch' : stage === 'photo' ? 'slam' : 'thud')]],
       draw(c, lt, d, t) {
         if (stage === 'blank') { interior(c, true, t); } else { fillG(c, 0, 0, 1080, 1920, lg(c, 0, 1920, [[0, '#3a2a22'], [1, '#1a120e']])); for (let i = 0; i < 12; i++) line(c, 0, 200 + i * 150, 1080, 230 + i * 150, 30, 'rgba(0,0,0,.12)'); }
         const k = cl((lt - ta) / 0.4);
@@ -349,7 +351,8 @@ export const SCENES = {
           newspaper(c, 540, 820, 760, 980, -0.02 + Math.sin(t) * 0.01, { blank: true }, t);
           for (const sd of [-1, 1]) { c.save(); c.translate(540 + sd * 400, 900); ellipse(c, 0, 0, 52, 70, sd * 0.4); fillStroke(c, HEAD, 6); c.restore(); }
           if (lt > ta) { c.save(); c.globalAlpha = Math.min(1, (lt - ta) * 2); text(c, '?', 540, 820, 300, 'rgba(60,50,40,.18)'); c.restore(); }
-        } else newspaper(c, 540, 900, 960, 1300, -0.03, { dateK: stage === 'date' ? k : 1, photoK: stage === 'photo' ? k : 0, headline: p.headline, caption: p.caption, date: p.date }, t);
+        } else newspaper(c, 540, 900, 960, 1300, -0.03, { dateK: stage === 'date' ? k : (p.old ? 0 : 1), photoK: stage === 'photo' && !p.stamp ? k : 0, headline: p.headline, caption: p.caption, date: p.date, old: p.old, cols: p.cols, stamp: p.stamp, stampK: p.stamp ? (lt - ta) / 0.35 : 0 }, t);
+        if (p.old) { c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgba(255,200,120,.35)'; c.fillRect(0, 0, 1080, 1920); c.restore(); }
         light(c, p.light || 'warm', t, 0.8);
       } };
   },
