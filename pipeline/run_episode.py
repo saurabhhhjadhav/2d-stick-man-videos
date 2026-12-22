@@ -73,7 +73,7 @@ def _tts_line(text, prev, nxt, key, voice, model, vs):
                           headers={'xi-api-key': key, 'Content-Type': 'application/json'}, json=body, timeout=120)
         if r.ok: break
         log(f'ElevenLabs error {r.status_code}: {r.text[:300]}')
-        if r.status_code in (400, 401, 402, 403, 404, 422): raise SystemExit(f'ElevenLabs refused the request ({r.status_code}); fix the key, voice or plan, then re-run')
+        if r.status_code in (400, 401, 402, 403, 404, 422) and attempt == 2 or r.status_code in (401, 402): raise SystemExit(f'ElevenLabs refused the request ({r.status_code}); fix the key, voice or plan, then re-run')
         time.sleep(5 * (attempt + 1))
     else: raise SystemExit('ElevenLabs failed 3 times')
     j = r.json(); audio = _decode(base64.b64decode(j['audio_base64']))
@@ -88,6 +88,11 @@ def _tts_line(text, prev, nxt, key, voice, model, vs):
     return audio, words
 
 
+def voice_for(ep, ln, engine):
+    """A line's "voice" names a character in ep["voices"]; returns that character's settings (or {})."""
+    return (ep.get('voices') or {}).get(ln.get('voice', 'narrator'), {})
+
+
 def elevenlabs(ep, out_mp3):
     import numpy as np
     key, voice = os.environ['ELEVENLABS_API_KEY'], os.environ.get('ELEVENLABS_VOICE_ID')
@@ -98,7 +103,12 @@ def elevenlabs(ep, out_mp3):
     parts, lines, t = [], [], 0.0
     for i, tx in enumerate(texts):
         prev = ' '.join(texts[max(0, i - 2):i]); nxt = texts[i + 1] if i + 1 < len(texts) else ''
-        a, w = _tts_line(tx, prev, nxt, key, voice, model, vs)
+        vid = voice_for(ep, ep['lines'][i], 'elevenlabs').get('elevenlabs') or voice
+        try: a, w = _tts_line(tx, prev, nxt, key, vid, model, vs)
+        except SystemExit as ex:
+            if vid == voice: raise
+            log(f'  line {i}: character voice {vid} failed ({ex}); using the default voice'); a, w = _tts_line(tx, prev, nxt, key, voice, model, vs)
+        a = character_fx(a, voice_for(ep, ep['lines'][i], 'elevenlabs'), natural=True)
         s0 = max(0.0, (w[0][0] if w else 0) - 0.04); e0 = min(len(a) / SR_V, (w[-1][1] if w else len(a) / SR_V) + 0.08)
         a = a[int(s0 * SR_V):int(e0 * SR_V)]; w = [(s - s0, e - s0) for s, e in w]          # trim silence at both ends
         lines.append([(s + t, e + t) for s, e in w])
@@ -112,6 +122,49 @@ def elevenlabs(ep, out_mp3):
        '-ar', str(SR_V), '-b:a', '192k', str(out_mp3))
     raw.unlink()
     return lines
+
+
+def character_fx(a, v, natural=False):
+    """Per-character colour: "pitch" < 1 = older/deeper (tempo kept), "drama" adds a little room and weight."""
+    import numpy as np
+    pitch = float(v.get('pitch', 1.0)); slow = float(v.get('slow', 1.0)); drama = float(v.get('drama', 0.0 if natural else 0.25))
+    if abs(pitch - 1) < 0.005 and abs(slow - 1) < 0.005 and drama <= 0: return a
+    chain = []
+    if abs(pitch - 1) >= 0.005: chain += [f'asetrate={int(SR_V * pitch)}', f'aresample={SR_V}', f'atempo={1 / pitch:.4f}']
+    if abs(slow - 1) >= 0.005: chain += [f'atempo={slow:.4f}']
+    if drama > 0: chain += [f'aecho=0.8:0.6:{int(40 + 30 * drama)}|{int(90 + 60 * drama)}:{0.18 * drama:.2f}|{0.12 * drama:.2f}', 'bass=g=3:f=120', 'acompressor=threshold=-18dB:ratio=3:attack=4:release=80']
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(SR_V), '-ac', '1', '-i', 'pipe:0', '-af', ','.join(chain), '-f', 'f32le', '-ar', str(SR_V), '-ac', '1', 'pipe:1'],
+                       input=a.astype(np.float32).tobytes(), capture_output=True, check=True)
+    return np.frombuffer(r.stdout, dtype=np.float32).copy()
+
+
+def kokoro(ep, out_mp3):
+    """Free offline voices (Kokoro, Hindi: hm_omega hm_psi hf_alpha hf_beta). Word times are spread over each line's real audio.
+    Needs: pip install kokoro-onnx soundfile + KOKORO_DIR with kokoro-v1.0.onnx and voices-v1.0.bin (github.com/thewh1teagle/kokoro-onnx releases)."""
+    import numpy as np
+    from kokoro_onnx import Kokoro
+    d = Path(os.environ.get('KOKORO_DIR', ROOT / 'models' / 'kokoro'))
+    k = Kokoro(str(d / 'kokoro-v1.0.onnx'), str(d / 'voices-v1.0.bin'))
+    parts, lines, t = [], [], 0.0
+    for i, ln in enumerate(ep['lines']):
+        v = voice_for(ep, ln, 'kokoro'); tx = tts_text(ln['tts'])
+        a, sr = k.create(tx, voice=v.get('kokoro', 'hm_omega'), speed=float(v.get('kokoro_speed', 1.0)), lang='hi')
+        a = np.asarray(a, dtype=np.float32)
+        if sr != SR_V:
+            r = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(sr), '-ac', '1', '-i', 'pipe:0', '-f', 'f32le', '-ar', str(SR_V), '-ac', '1', 'pipe:1'], input=a.tobytes(), capture_output=True, check=True)
+            a = np.frombuffer(r.stdout, dtype=np.float32).copy()
+        a = character_fx(a, v)
+        lvl = np.abs(a); on = np.where(lvl > 0.02 * lvl.max())[0]
+        if len(on): a = a[max(0, on[0] - int(0.03 * SR_V)):on[-1] + int(0.08 * SR_V)]
+        dur = len(a) / SR_V; toks = tx.split(); wts = [len(w) + 2 for w in toks]; tot = sum(wts); acc = 0; tw = []
+        for w in wts: s0 = t + dur * acc / tot; acc += w; tw.append((s0, t + dur * acc / tot - 0.02))
+        lines.append(tw)
+        gap = float(ln.get('pause', 0.35 if re.search(r'[.?!।]$', tx) else 0.15))
+        parts += [a, np.zeros(int(gap * SR_V), np.float32)]; t += dur + gap
+        log(f'  line {i} [{ln.get("voice", "narrator")}]: {dur:.1f}s')
+    full = np.concatenate(parts); raw = out_mp3.with_suffix('.raw.f32'); raw.write_bytes(full.astype(np.float32).tobytes())
+    sh('ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR_V), '-ac', '1', '-i', str(raw), '-af', 'highpass=f=70,loudnorm=I=-16:TP=-1.5:LRA=9', '-ar', str(SR_V), '-b:a', '192k', str(out_mp3))
+    raw.unlink(); return lines
 
 
 def estimate(ep, gap=0.32, t0=0.3):
@@ -149,6 +202,7 @@ def main():
     ap.add_argument('--ep', type=int); ap.add_argument('--audio'); ap.add_argument('--estimate', action='store_true')
     ap.add_argument('--no-upload', action='store_true'); ap.add_argument('--draft', action='store_true'); ap.add_argument('--check', action='store_true')
     ap.add_argument('--force', action='store_true', help='upload even if this episode was already posted')
+    ap.add_argument('--kokoro', action='store_true', help='free offline voices (no ElevenLabs), for test renders')
     a = ap.parse_args()
     state = json.loads(STATE.read_text()) if STATE.exists() else {'next_ep': 1, 'log': []}
     n = a.ep or state['next_ep']
@@ -170,6 +224,8 @@ def main():
         shutil.copy(a.audio, mp3); audio_dur = duration(mp3)
         tts_times, end = estimate(ep); f = (audio_dur - 0.3) / end
         tts_times = [[(s * f, e * f) for s, e in tw] for tw in tts_times]
+    elif a.kokoro or os.environ.get('VOICE_ENGINE') == 'kokoro':
+        tts_times = kokoro(ep, mp3); audio_dur = duration(mp3)
     else:
         tts_times = elevenlabs(ep, mp3); audio_dur = duration(mp3)
     speed = float(ep.get('speed', os.environ.get('VOICE_SPEED', '1.25')))
@@ -180,7 +236,7 @@ def main():
         tts_times = [[(s0 / speed, e0 / speed) for s0, e0 in tw] for tw in tts_times]
         log(f'voice sped up x{speed}')
     if not (a.estimate or a.check):
-        chars = sum(len(l['tts']) for l in ep['lines']); exp = chars / 8.0 / speed
+        chars = sum(len(l['tts']) for l in ep['lines']); exp = chars / (11.0 if a.kokoro else 8.0) / speed
         log(f'voice {audio_dur:.1f}s (expected ~{exp:.0f}s)')
         if not (0.45 * exp < audio_dur < 2.2 * exp): raise SystemExit('voice length looks wrong: refusing to publish')
         sh('ffmpeg', '-v', 'error', '-y', '-i', str(mp3), '-ar', '48000', '-ac', '2', str(BUILD / 'data' / 'narration.wav'))
@@ -213,7 +269,7 @@ def main():
     if abs(vd - dur) > 1.0: raise SystemExit('rendered length does not match the timeline')
 
     link = None
-    if not a.no_upload and not a.estimate:
+    if not a.no_upload and not a.estimate and not a.kokoro:
         from upload_drive import upload, upload_thumbnail
         post = ep.get('post', {})
         link = upload(out, f'What If {n:02d} - {ep.get("title", "")}.mp4', post.get('title', ''), post.get('description', ''), post.get('tags', []))

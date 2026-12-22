@@ -115,6 +115,86 @@ const ITEMS = {
     floor(c, 1080, '#e8dcc8', '#b8a890'); },
 };
 
+
+// ---------------------------------------------------------------- cinematic kit: characters, lighting, close-ups
+const CAST = {
+  hero: { cols: ['#f2b52a', '#f2b52a'] },
+  maa: { cols: ['#7a2f5a', '#b8324a'] },
+  chacha: { cols: ['#e8e2d4', '#cfc6b4'] },
+};
+function drawChar(c, who, x, y, s, o, t) {
+  const f = { ...(o.face || {}) }; if (blink(t + (who === 'maa' ? 1.1 : who === 'chacha' ? 2.3 : 0)) && !f.eyes) f.blink = 1;
+  if (o.talk) f.mouth = Math.sin(t * 15) > 0.2 ? 'o' : (f.mouth || 'flat');
+  drawStick(c, { hat: 'none', belt: false, ...CAST[who], ...o, x, y, s, face: f, t });
+  const hx = x, hy = y - 0.765 * s, r = 0.19 * s, lw = Math.max(3, 0.012 * s);
+  if (who === 'maa') {                                    // dupatta over the head, bun, bindi
+    c.save(); c.beginPath(); c.arc(hx, hy + r * 0.05, r * 1.12, Math.PI * 1.02, Math.PI * 1.98); c.lineTo(hx + r * 1.18, hy + r * 0.9); c.quadraticCurveTo(hx + r * 1.25, hy - r * 0.2, hx + r * 0.92, hy - r * 0.2);
+    c.arc(hx, hy, r * 0.95, -0.2, Math.PI + 0.2, true); c.quadraticCurveTo(hx - r * 1.25, hy - r * 0.2, hx - r * 1.18, hy + r * 0.9); c.closePath(); c.fillStyle = '#b8324a'; c.fill(); c.lineWidth = lw; c.strokeStyle = INK; c.stroke();
+    c.beginPath(); c.arc(hx, hy + r * 0.05, r * 1.12, Math.PI * 1.1, Math.PI * 1.9); c.lineWidth = lw * 1.6; c.strokeStyle = '#f2c230'; c.stroke(); c.restore();
+    circle(c, hx, hy - r * 0.42, r * 0.07); c.fillStyle = '#c4142a'; c.fill();
+  }
+  if (who === 'chacha') {                                 // grey side hair, round glasses, white moustache, forehead lines
+    for (const sd of [-1, 1]) { c.beginPath(); c.ellipse(hx + sd * r * 0.92, hy - r * 0.15, r * 0.16, r * 0.3, sd * 0.3, 0, TAU); c.fillStyle = '#cfcfd4'; c.fill(); c.lineWidth = lw * 0.7; c.strokeStyle = INK; c.stroke(); }
+    for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(hx, hy - r * (0.55 + i * 0.1) + r * 0.9, r * 0.95, Math.PI * 1.38, Math.PI * 1.62); c.lineWidth = lw * 0.5; c.strokeStyle = 'rgba(34,28,34,.45)'; c.stroke(); }
+    for (const sd of [-1, 1]) { circle(c, hx + sd * 0.072 / 0.19 * r, hy - 0.005 / 0.19 * r, r * 0.3); c.lineWidth = lw * 0.9; c.strokeStyle = '#3a2a22'; c.stroke(); }
+    line(c, hx - r * 0.08, hy, hx + r * 0.08, hy, lw * 0.8, '#3a2a22');
+    c.beginPath(); c.moveTo(hx, hy + r * 0.36); c.quadraticCurveTo(hx - r * 0.3, hy + r * 0.3, hx - r * 0.42, hy + r * 0.52); c.quadraticCurveTo(hx - r * 0.2, hy + r * 0.44, hx, hy + r * 0.45); c.quadraticCurveTo(hx + r * 0.2, hy + r * 0.44, hx + r * 0.42, hy + r * 0.52); c.quadraticCurveTo(hx + r * 0.3, hy + r * 0.3, hx, hy + r * 0.36);
+    c.fillStyle = '#f4f2ee'; c.fill(); c.lineWidth = lw * 0.6; c.strokeStyle = INK; c.stroke();
+  }
+  if (o.tears) for (const sd of [-1, 1]) {                // wet eyes + tears running down
+    const ex = hx + sd * 0.072 / 0.19 * r, ey = hy + r * 0.12; addGlow(c, ex, hy - r * 0.03, r * 0.22, 'rgba(160,210,255,A)', 0.25);
+    const k = ((t * 0.45 + (sd > 0 ? 0.5 : 0)) % 1); c.beginPath(); c.moveTo(ex, ey); c.lineTo(ex + sd * r * 0.02, ey + r * 0.55 * k); c.lineWidth = lw * 0.9; c.strokeStyle = 'rgba(150,200,255,.7)'; c.stroke();
+    c.beginPath(); c.ellipse(ex + sd * r * 0.02, ey + r * 0.55 * k + r * 0.04, r * 0.035, r * 0.05, 0, 0, TAU); c.fillStyle = 'rgba(190,225,255,.9)'; c.fill();
+  }
+}
+// two-colour cinematic light: a coloured key from one side, deep shadow, rim light. kind: warm | cold | phone | red | dawn
+function light(c, kind, t, k = 1) {
+  const L = { warm: ['#ffb070', '#2a1020', 900, 600], cold: ['#9fc4ff', '#0a1030', 200, 500], phone: ['#d8ffe8', '#04060c', 540, 1300], red: ['#ff6a5a', '#20040a', 540, 700], dawn: ['#c8d8ff', '#141a3a', 950, 300] }[kind] || null;
+  if (!L) return;
+  c.save(); c.globalCompositeOperation = 'multiply';
+  const g = c.createRadialGradient(L[2], L[3], 80, L[2], L[3], 1500); g.addColorStop(0, L[0]); g.addColorStop(1, L[1]); c.globalAlpha = 0.85 * k; c.fillStyle = g; c.fillRect(0, 0, 1080, 1920); c.restore();
+  c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.22 * k * (kind === 'red' ? 0.75 + 0.25 * Math.sin(t * 6) : 1); const g2 = c.createRadialGradient(L[2], L[3], 0, L[2], L[3], 700); g2.addColorStop(0, L[0]); g2.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g2; c.fillRect(0, 0, 1080, 1920); c.restore();
+  const v = c.createRadialGradient(540, 860, 380, 540, 900, 1150); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.62)'); c.fillStyle = v; c.fillRect(0, 0, 1080, 1920);
+}
+function dust(c, t, n = 40, col = 'rgba(255,240,210,A)') { const R = rng(31); for (let i = 0; i < n; i++) { const x = (R() * 1080 + t * (8 + R() * 14)) % 1080, y = (R() * 1500 + 200 - t * (6 + R() * 10) + 1500) % 1500 + 200; addGlow(c, x, y, 3 + R() * 6, col, 0.5 + 0.5 * Math.sin(t * 2 + i)); } }
+function interior(c, warm = true, t = 0) {
+  fillG(c, 0, 0, 1080, 1920, lg(c, 0, 1920, warm ? [[0, '#4a2a2a'], [1, '#1a0e12']] : [[0, '#1a2240'], [1, '#0a0c18']]));
+  for (let i = 0; i < 7; i++) line(c, i * 170 + 30, 0, i * 170 + 30, 1920, 4, 'rgba(0,0,0,.18)');
+  const R = rng(warm ? 4 : 8); c.save(); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 10; i++) glow(c, R() * 1080, 250 + R() * 900, 40 + R() * 70, warm ? 'rgba(255,170,90,A)' : 'rgba(120,160,255,A)', 0.18 + 0.08 * Math.sin(t + i)); c.restore();
+}
+function coldStreet(c, t, scroll = 0) {
+  fillG(c, 0, 0, 1080, 1920, lg(c, 0, 1300, [[0, '#0e1838'], [0.7, '#3a4a7a'], [1, '#8a9ac8']]));
+  c.save(); c.translate(-(scroll * 0.3) % 1100, 0); skyline(c, 1050, 560, '#1a2448', '#ffd8a0', 21, 80, 170, 0.12); c.translate(1100, 0); skyline(c, 1050, 560, '#1a2448', '#ffd8a0', 21, 80, 170, 0.12); c.restore();
+  c.save(); c.translate(-(scroll * 0.7) % 1100, 0); for (let r = 0; r < 2; r++) { skyline(c, 1100, 380, '#121a36', null, 5 + r, 120, 220); c.translate(1100, 0); } c.restore();
+  fillG(c, 0, 1080, 1080, 840, lg(c, 1080, 1920, [[0, '#2a3050'], [1, '#0c0e1c']])); for (let i = 0; i < 8; i++) { const x = (i * 180 - scroll) % 1440; rrect(c, (x + 1440) % 1440 - 180, 1300, 110, 14, 4); c.fillStyle = 'rgba(255,255,255,.35)'; c.fill(); }
+  for (let i = 0; i < 3; i++) { const x = ((i * 520 - scroll * 0.9) % 1560 + 1560) % 1560 - 240; line(c, x, 1090, x, 600, 10, '#0a0c18'); addGlow(c, x + 50, 610, 240, 'rgba(255,200,130,A)', 0.45); }
+  c.save(); c.globalAlpha = 0.25; for (let i = 0; i < 4; i++) { fillG(c, 0, 700 + i * 120, 1080, 160, lg(c, 700 + i * 120, 860 + i * 120, [[0, 'rgba(200,210,255,0)'], [0.5, 'rgba(200,210,255,.35)'], [1, 'rgba(200,210,255,0)']])); } c.restore();
+}
+function newspaper(c, x, y, w, h, rot, o, t) {
+  c.save(); c.translate(x, y); c.rotate(rot); c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 40; c.shadowOffsetY = 20;
+  rrect(c, -w / 2, -h / 2, w, h, 6); c.fillStyle = '#efe8d6'; c.fill(); c.shadowColor = 'transparent'; c.lineWidth = 5; c.strokeStyle = '#3a3226'; c.stroke();
+  const R = rng(7); for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(120,100,70,${0.03 + R() * 0.05})`; c.beginPath(); c.arc(-w / 2 + R() * w, -h / 2 + R() * h, 20 + R() * 60, 0, TAU); c.fill(); }
+  if (o.blank) { c.restore(); return; }
+  text(c, 'दैनिक समाचार', 0, -h / 2 + 80, 86, '#1a1612'); line(c, -w / 2 + 30, -h / 2 + 140, w / 2 - 30, -h / 2 + 140, 6, '#1a1612');
+  const dk = o.dateK || 0; text(c, 'शहर संस्करण', -w / 2 + 170, -h / 2 + 175, 30, '#3a3226');
+  c.save(); c.translate(w / 2 - 170, -h / 2 + 178); c.scale(1 + 0.35 * dk, 1 + 0.35 * dk); text(c, o.date || '24 DECEMBER', 0, 0, 34, dk > 0 ? '#c4142a' : '#3a3226');
+  if (dk > 0) { c.beginPath(); c.ellipse(0, 0, 150, 40, -0.05, 0, TAU * Math.min(1, dk * 1.4)); c.lineWidth = 7; c.strokeStyle = '#c4142a'; c.stroke(); } c.restore();
+  line(c, -w / 2 + 30, -h / 2 + 205, w / 2 - 30, -h / 2 + 205, 3, '#1a1612');
+  const pk = o.photoK || 0;
+  // headline + photo of the hero
+  text(c, o.headline || 'लापता!', 0, -h / 2 + 285, 80, '#1a1612');
+  rrect(c, -w / 2 + 40, -h / 2 + 350, w * 0.48, w * 0.5, 4); c.fillStyle = '#c9c2b0'; c.fill(); c.lineWidth = 5; c.strokeStyle = '#1a1612'; c.stroke();
+  c.save(); rrect(c, -w / 2 + 40, -h / 2 + 350, w * 0.48, w * 0.5, 4); c.clip(); c.filter = 'grayscale(1) contrast(1.2)';
+  drawStick(c, { ...HERO, x: -w / 2 + 40 + w * 0.24, y: -h / 2 + 350 + w * 0.5 + 330, s: 640, face: { eyes: 'normal', mouth: 'smile' }, shadow: false }); c.filter = 'none'; c.restore();
+  if (pk > 0) { c.save(); c.globalAlpha = pk; c.beginPath(); c.rect(-w / 2 + 40, -h / 2 + 350, w * 0.48, w * 0.5); c.lineWidth = 9; c.strokeStyle = '#c4142a'; c.stroke(); c.restore(); }
+  const tx = -w / 2 + 70 + w * 0.48, tw = w / 2 - 40 - tx;
+  c.font = '700 30px Poppins'; c.fillStyle = '#1a1612'; c.textAlign = 'left'; c.textBaseline = 'top';
+  const body = (o.caption || 'शाम 7 बजे के बाद ये लड़का किसी को नहीं दिखा।').split(' '); let ln = '', yy = -h / 2 + 360;
+  for (const wd of body) { const tst = ln ? ln + ' ' + wd : wd; if (c.measureText(tst).width > tw) { c.fillText(ln, tx, yy); ln = wd; yy += 44; } else ln = tst; } c.fillText(ln, tx, yy);
+  for (let i = 0; i < 14; i++) { const yy2 = -h / 2 + 380 + w * 0.5 + i * 34; if (yy2 > h / 2 - 30) break; line(c, -w / 2 + 40, yy2, w / 2 - 40 - (i % 3) * 60, yy2, 9, 'rgba(60,50,40,.28)'); }
+  c.restore();
+}
+
 // ---------------------------------------------------------------- scenes
 export const SCENES = {
   // night room, bank alert on the phone, magic notes
@@ -238,6 +318,126 @@ export const SCENES = {
       } };
   },
 
+
+  // CLOSE-UP of a character. who: hero | maa | chacha. mood: scared | shock | sad | tears | calm | glow. light: warm | cold | phone | red | dawn.
+  // bg: room | cold | dark. talk: true when this character speaks the line. at: word where the reaction lands.
+  face(p, { at }) {
+    const ta = at(p.at, null), who = p.who || 'hero', mood = p.mood || 'scared';
+    const moods = { scared: { eyes: 'wide', mouth: 'flat', browUp: 1.2 }, shock: { eyes: 'wide', mouth: 'o', browUp: 1.6 }, sad: { eyes: 'half', mouth: 'frown', browAng: 0.35 }, tears: { eyes: 'half', mouth: 'frown', browAng: 0.45 }, calm: { eyes: 'normal', mouth: 'smile' }, glow: { eyes: 'wide', mouth: 'flat' }, stern: { eyes: 'half', mouth: 'flat', browAng: -0.3 } };
+    const after = p.after ? moods[p.after] : null;
+    return { cam: [540, 760], zoom: p.zoom ?? 0.12, note: 'face ' + who, cues: ta != null ? [[ta, p.hit || 'thud']] : [],
+      draw(c, lt, d, t) {
+        if (p.bg === 'cold') coldStreet(c, t * 0.2); else if (p.bg === 'dark') fillG(c, 0, 0, 1080, 1920, lg(c, 0, 1920, [[0, '#0a0a12'], [1, '#020204']])); else interior(c, p.light !== 'cold', t);
+        const f = (ta != null && lt > ta && after) ? after : moods[mood] || moods.scared;
+        const sh = ta != null && lt > ta && lt < ta + 0.35 ? shake(lt - ta, 10, 1.2) : [0, 0];
+        const s = p.s || 2300, x = (p.x || 540) + sh[0], y = (p.hy || 820) + 0.765 * s + sh[1];
+        drawChar(c, who, x, y, s, { face: { ...f, look: p.look || [Math.sin(t * 0.7) * 0.15, 0] }, talk: p.talk, tears: mood === 'tears' || p.tears, headTilt: p.tilt || 0, arms: { L: [0.2, -0.05], R: [0.2, -0.05] }, shadow: false }, t);
+        if (mood === 'glow' || p.eyesGlow) for (const sd of [-1, 1]) addGlow(c, x + sd * 0.072 * s, y - 0.77 * s, 0.09 * s, 'rgba(255,220,90,A)', 0.8);
+        light(c, p.light || 'warm', t); dust(c, t, 30, p.light === 'cold' ? 'rgba(200,220,255,A)' : 'rgba(255,230,190,A)');
+        if (p.sweat) sweat(c, x + 0.14 * s, y - 0.86 * s + (lt * 40) % 60, 0.03 * s);
+      } };
+  },
+  // the newspaper. stage: date (date circled on "at") | photo (photo + caption, red frame on "at") | blank (an empty page held up)
+  paper(p, { at }) {
+    const ta = at(p.at, 0.8), stage = p.stage || 'date';
+    const cam = stage === 'date' ? [790, 560] : stage === 'photo' ? [400, 760] : [540, 900];
+    return { cam, zoom: stage === 'blank' ? 0.05 : 0.18, note: 'paper ' + stage, cues: [[ta, stage === 'blank' ? 'scratch' : stage === 'photo' ? 'slam' : 'thud']],
+      draw(c, lt, d, t) {
+        if (stage === 'blank') { interior(c, true, t); } else { fillG(c, 0, 0, 1080, 1920, lg(c, 0, 1920, [[0, '#3a2a22'], [1, '#1a120e']])); for (let i = 0; i < 12; i++) line(c, 0, 200 + i * 150, 1080, 230 + i * 150, 30, 'rgba(0,0,0,.12)'); }
+        const k = cl((lt - ta) / 0.4);
+        if (stage === 'blank') {
+          newspaper(c, 540, 820, 760, 980, -0.02 + Math.sin(t) * 0.01, { blank: true }, t);
+          for (const sd of [-1, 1]) { c.save(); c.translate(540 + sd * 400, 900); ellipse(c, 0, 0, 52, 70, sd * 0.4); fillStroke(c, HEAD, 6); c.restore(); }
+          if (lt > ta) { c.save(); c.globalAlpha = Math.min(1, (lt - ta) * 2); text(c, '?', 540, 820, 300, 'rgba(60,50,40,.18)'); c.restore(); }
+        } else newspaper(c, 540, 900, 960, 1300, -0.03, { dateK: stage === 'date' ? k : 1, photoK: stage === 'photo' ? k : 0, headline: p.headline, caption: p.caption, date: p.date }, t);
+        light(c, p.light || 'warm', t, 0.8);
+      } };
+  },
+  // running through a cold dawn street (side view, tracking camera)
+  run(p) {
+    return { cam: [540, 900], zoom: 0.04, note: 'run', cues: [[0.1, 'whoosh'], [0.9, 'heartbeat']],
+      draw(c, lt, d, t) {
+        coldStreet(c, t, lt * 900);
+        const ph = lt * 17; hero(c, 560, 1250 - Math.abs(Math.sin(ph)) * 18, 560, { lean: 0.28, arms: { L: [Math.sin(ph) * 1.3, -0.9], R: [-Math.sin(ph) * 1.3, -0.9] }, legs: { L: [Math.sin(ph) * 0.8, -0.5], R: [-Math.sin(ph) * 0.8, -0.5] }, face: { eyes: 'wide', mouth: 'o' } }, t);
+        for (let i = 0; i < 6; i++) line(c, 250 - i * 40, 860 + i * 70, 380 - i * 40, 860 + i * 70, 7, 'rgba(220,230,255,.35)');
+        light(c, 'dawn', t, 0.7); dust(c, t, 25, 'rgba(210,220,255,A)');
+      } };
+  },
+  // the old newspaper-wala's stall at dawn; hero arrives. p.at = Chacha looks up
+  stall(p, { at }) {
+    const ta = at(p.at, 0.8);
+    return { cam: [600, 860], zoom: 0.08, note: 'stall', cues: [[ta, 'thud']],
+      draw(c, lt, d, t) {
+        coldStreet(c, t * 0.3);
+        rrect(c, 420, 560, 640, 640, 8); fillStroke(c, '#3a2a22', 7);
+        rrect(c, 400, 520, 680, 80, 8); fillStroke(c, '#7a2a2a', 6); text(c, 'न्यूज़ पेपर', 740, 562, 48, '#ffe9b0');
+        const R = rng(6); for (let r = 0; r < 3; r++) for (let q = 0; q < 5; q++) { const x = 450 + q * 120, y = 640 + r * 120; rrect(c, x, y, 100, 105, 4); fillStroke(c, ['#efe8d6', '#d8e4f0', '#f6d8c8', '#e8f0d0'][(r + q) % 4], 3); for (let k = 0; k < 4; k++) line(c, x + 10, y + 20 + k * 20, x + 90 - R() * 30, y + 20 + k * 20, 5, 'rgba(0,0,0,.3)'); }
+        line(c, 740, 600, 740, 640, 3); circle(c, 740, 660, 22); c.fillStyle = '#ffe9a8'; c.fill(); addGlow(c, 740, 660, 360, 'rgba(255,200,120,A)', 0.55 + 0.1 * Math.sin(t * 9));
+        rrect(c, 400, 1040, 680, 170, 8); fillStroke(c, '#5a3a2a', 7); for (let i = 0; i < 5; i++) { rrect(c, 430 + i * 125, 990, 110, 52, 3); fillStroke(c, '#efe8d6', 3); }
+        const up = lt > ta; drawChar(c, 'chacha', 760, 1045, 440, { arms: { L: [0.6, -1.4], R: [0.6, -1.4] }, face: up ? { eyes: 'wide', mouth: 'o', browUp: 1.2 } : { eyes: 'half', mouth: 'flat', look: [0, 1] }, shadow: false }, t);
+        hero(c, 240, 1270, 560, { flip: 1, arms: { L: [0.3, -0.2], R: [1.6, -0.3] }, face: { eyes: 'wide', mouth: 'o' }, lean: -0.05 }, t);
+        light(c, 'cold', t, 0.6);
+      } };
+  },
+  // extreme close-up of a wall clock, ticking (red pulse). p.h, p.m
+  clock(p) {
+    return { cam: [540, 820], zoom: 0.16, note: 'clock', cues: [[0.1, 'tock'], [1.0, 'tock'], [1.9, 'tock'], [2.8, 'tock']],
+      draw(c, lt, d, t) {
+        fillG(c, 0, 0, 1080, 1920, lg(c, 0, 1920, [[0, '#2a1212'], [1, '#0a0406']]));
+        const cx = 540, cy = 820, R = 420; c.save(); c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 50; circle(c, cx, cy, R + 40); c.fillStyle = '#5a3a2a'; c.fill(); c.restore(); circle(c, cx, cy, R + 40); c.lineWidth = 10; c.strokeStyle = INK; c.stroke();
+        circle(c, cx, cy, R); fillStroke(c, '#efe8d6', 8);
+        for (let i = 0; i < 60; i++) { const a = i / 60 * TAU; const l = i % 5 ? 18 : 46; line(c, cx + Math.sin(a) * (R - 20), cy - Math.cos(a) * (R - 20), cx + Math.sin(a) * (R - 20 - l), cy - Math.cos(a) * (R - 20 - l), i % 5 ? 4 : 10); }
+        for (let n = 1; n <= 12; n++) { const a = n / 12 * TAU; text(c, String(n), cx + Math.sin(a) * (R - 100), cy - Math.cos(a) * (R - 100), 64, INK); }
+        const H = p.h ?? 6, M = (p.m ?? 50) + Math.floor(lt) / 60, sec = Math.floor(lt * 1) % 60 + 12;
+        const hand = (a, l, w, col) => line(c, cx - Math.sin(a) * 40, cy + Math.cos(a) * 40, cx + Math.sin(a) * l, cy - Math.cos(a) * l, w, col);
+        hand((H + M / 60) / 12 * TAU, R * 0.5, 22, INK); hand(M / 60 * TAU, R * 0.78, 14, INK); hand(sec / 60 * TAU, R * 0.86, 6, '#c4142a'); circle(c, cx, cy, 24); c.fillStyle = '#c4142a'; c.fill();
+        light(c, 'red', t, 0.6);
+      } };
+  },
+  // a lit room; the bulb flickers on "at" and everything goes black (hold)
+  blackout(p, { at }) {
+    const ta = at(p.at, 1.0);
+    return { cam: [540, 820], zoom: 0.06, note: 'blackout', cues: [[ta, 'slam']],
+      draw(c, lt, d, t) {
+        const off = lt > ta + 0.25, flick = lt > ta - 0.5 && lt < ta + 0.25 && Math.sin(lt * 70) > 0.3;
+        if (off) { fillG(c, 0, 0, 1080, 1920, lg(c, 0, 1920, [[0, '#04040a'], [1, '#000']])); dust(c, t, 15, 'rgba(150,170,255,A)'); return; }
+        interior(c, true, t);
+        line(c, 540, 0, 540, 300, 4); circle(c, 540, 340, 46); c.fillStyle = flick ? '#555' : '#fff3c0'; c.fill(); if (!flick) addGlow(c, 540, 340, 700, 'rgba(255,220,150,A)', 0.6);
+        drawChar(c, 'chacha', 330, 1240, 520, { face: { eyes: 'wide', mouth: 'o', look: [0, -1] }, arms: { L: [0.4, -0.2], R: [0.4, -0.2] } }, t);
+        hero(c, 760, 1250, 540, { flip: -1, face: { eyes: 'wide', mouth: 'o', look: [0, -1] }, arms: { L: [0.4, -0.2], R: [0.4, -0.2] } }, t);
+        if (flick) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(0, 0, 1080, 1920); }
+        light(c, 'warm', t, 0.7);
+      } };
+  },
+  // pitch dark; the phone buzzes and lights his face; a message from "मैं" appears on "at" (p.msg)
+  phone(p, { at }) {
+    const ta = at(p.at, 1.0);
+    return { cam: [540, 860], zoom: 0.1, note: 'phone', cues: [[0.15, 'alarm', { dur: 0.8 }], [ta, 'slam']],
+      draw(c, lt, d, t) {
+        fillG(c, 0, 0, 1080, 1920, '#020205');
+        const s = 1500, hx = 540, hy = 760; const vib = lt < 0.9 ? Math.sin(lt * 90) * 6 : 0;
+        drawChar(c, 'hero', hx, hy + 0.765 * s, s, { face: { eyes: 'wide', mouth: lt > ta ? 'o' : 'flat', browUp: lt > ta ? 1.5 : 0.6, look: [0, 1] }, arms: { L: [0.2, -0.05], R: [0.2, -0.05] }, shadow: false }, t);
+        light(c, 'phone', t, 1);
+        c.save(); c.translate(540 + vib, 1230); c.rotate(-0.04); rrect(c, -270, -300, 540, 600, 50); fillStroke(c, '#101014', 10); rrect(c, -245, -275, 490, 550, 36); c.fillStyle = '#eef6ff'; c.fill();
+        rrect(c, -245, -275, 490, 110, [36, 36, 0, 0]); c.fillStyle = '#2a8a5a'; c.fill(); circle(c, -175, -220, 36); fillStroke(c, '#f2b52a', 4);
+        c.save(); c.beginPath(); c.arc(-175, -220, 36, 0, TAU); c.clip(); drawStick(c, { ...HERO, x: -175, y: -220 + 0.765 * 150 + 10, s: 150, shadow: false }); c.restore();
+        text(c, p.sender || 'मैं', -110, -222, 44, '#fff', INK, 0, 'Poppins', 700, 'left');
+        if (lt > ta) { const k = backOut(cl((lt - ta) / 0.3)); c.save(); c.translate(-210, -120); c.scale(k, k); c.font = '700 40px Poppins'; const lines = (p.msg || 'चाचा पर भरोसा मत करना।').split('|'); const w = Math.max(...lines.map((l) => c.measureText(l).width)) + 60; rrect(c, 0, 0, w, 40 + lines.length * 56, 22); c.fillStyle = '#ffffff'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#c8d8e8'; c.stroke(); lines.forEach((l, i) => text(c, l, 30, 50 + i * 56, 40, '#101014', INK, 0, 'Poppins', 700, 'left')); c.restore(); }
+        else { for (let i = 0; i < 3; i++) { circle(c, -180 + i * 40, -80, 12 * (0.6 + 0.4 * Math.sin(t * 8 + i))); c.fillStyle = '#9aa0aa'; c.fill(); } }
+        c.restore(); addGlow(c, 540, 1230, 700, 'rgba(210,240,255,A)', 0.35);
+      } };
+  },
+  // cinematic end card: eyes close-up, the question, "part 2" follow
+  endq(p) {
+    return { cam: [540, 900], zoom: 0.08, note: 'endq', cues: [[0.2, 'boing']],
+      draw(c, lt, d, t) {
+        fillG(c, 0, 0, 1080, 1920, '#030308');
+        const s = 4200; drawChar(c, 'hero', 540, 1060 + 0.765 * s, s, { face: { eyes: 'wide', mouth: 'flat', browUp: 0.8, look: [Math.sin(t * 0.5) * 0.3, 0] }, shadow: false }, t);
+        light(c, 'cold', t, 1);
+        const k = pop(lt, 0.2); c.save(); c.translate(540, 470); c.scale(k, k); text(c, p.question || 'तुम किस पर भरोसा करते?', 0, 0, 64, '#fff', INK, 14); text(c, p.question || 'तुम किस पर भरोसा करते?', 0, 0, 64, '#fff'); text(c, p.sub || 'माँ… चाचा… या खुद पर?', 0, 90, 52, '#ffd43b', INK, 12); text(c, p.sub || 'माँ… चाचा… या खुद पर?', 0, 90, 52, '#ffd43b'); c.restore();
+        chip(c, 540, 1560, p.follow || 'भाग 2 के लिए FOLLOW करो', '#c4142a', '#fff', 46, pop(lt, 0.8));
+      } };
+  },
   // morning bedroom: hero wakes up. p.at = the reaction word. p.mom: mom at the door (shout | scared). p.invisible after the word.
   wake(p, { at }) {
     const ta = at(p.at, 0.8);

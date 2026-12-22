@@ -1,0 +1,268 @@
+{
+ "ep": 5,
+ "title": "कल का अखबार: भाग 1",
+ "music": "cinema",
+ "speed": 1.12,
+ "voices": {
+  "narrator": {
+   "elevenlabs": "C6bNzuyKJwh8laQkE9NH",
+   "kokoro": "hm_omega",
+   "pitch": 0.97,
+   "drama": 0.35
+  },
+  "maa": {
+   "elevenlabs": "ZthnDvLLxYzM9qeFVSJe",
+   "kokoro": "hf_alpha",
+   "pitch": 1.0,
+   "drama": 0.2,
+   "kokoro_speed": 0.92
+  },
+  "chacha": {
+   "elevenlabs": "iBRcUZbbi4hxPMzDCm71",
+   "kokoro": "hm_psi",
+   "pitch": 0.86,
+   "slow": 0.94,
+   "drama": 0.3
+  }
+ },
+ "cover": {
+  "type": "cover",
+  "scene": "paper",
+  "params": {
+   "stage": "photo"
+  },
+  "at": 3,
+  "title": "कल का अखबार",
+  "sub": "भाग 1"
+ },
+ "post": {
+  "title": "कल का अखबार… और उसमें मेरी फोटो 😨 | भाग 1 #shorts",
+  "description": "सुबह मिला कल का अखबार… शाम 7 बजे के बाद मैं किसी को नहीं दिखा?\nभाग 2 के लिए follow करो। तुम किस पर भरोसा करते: माँ, चाचा, या खुद पर?\n#story #hindi #mystery #shorts",
+  "tags": [
+   "hindi story",
+   "mystery",
+   "kal ka akhbar",
+   "shorts"
+  ]
+ },
+ "lines": [
+  {
+   "voice": "narrator",
+   "tts": "सुबह दरवाज़े पर अखबार पड़ा था… पर उस पर तारीख… कल की थी।",
+   "caps": "सुबह *दरवाज़े पर | *अखबार | पर *तारीख… | *कल की थी",
+   "scenes": [
+    {
+     "type": "paper",
+     "stage": "date",
+     "at": "कल"
+    }
+   ]
+  },
+  {
+   "voice": "narrator",
+   "tts": "पहले पन्ने पर… मेरी फोटो।",
+   "caps": "पहले *पन्ने पर… | *मेरी फोटो",
+   "scenes": [
+    {
+     "type": "paper",
+     "stage": "photo",
+     "at": "मेरी"
+    }
+   ],
+   "pause": 0.5
+  },
+  {
+   "voice": "narrator",
+   "tts": "नीचे लिखा था: शाम सात बजे के बाद… ये लड़का किसी को नहीं दिखा।",
+   "caps": "नीचे *लिखा था | शाम *7 बजे के बाद | किसी को *नहीं दिखा",
+   "scenes": [
+    {
+     "type": "face",
+     "who": "hero",
+     "mood": "scared",
+     "after": "shock",
+     "at": "नहीं",
+     "light": "warm",
+     "hit": "slam"
+    }
+   ]
+  },
+  {
+   "voice": "narrator",
+   "tts": "मैंने काँपते हाथों से… माँ को दिखाया।",
+   "caps": "काँपते *हाथों से | *माँ को दिखाया",
+   "scenes": [
+    {
+     "type": "face",
+     "who": "maa",
+     "mood": "calm",
+     "light": "warm"
+    }
+   ]
+  },
+  {
+   "voice": "maa",
+   "tts": "बेटा… ये तो कोरा कागज़ है।",
+   "caps": "*बेटा… | ये तो *कोरा कागज़ है",
+   "scenes": [
+    {
+     "type": "paper",
+     "stage": "blank",
+     "at": "कोरा"
+    },
+    {
+     "type": "face",
+     "who": "hero",
+     "mood": "shock",
+     "light": "warm",
+     "from": "कागज़",
+     "hit": "thud"
+    }
+   ],
+   "pause": 0.5
+  },
+  {
+   "voice": "narrator",
+   "tts": "मैं भागकर… अखबार वाले चाचा के पास गया।",
+   "caps": "मैं *भागकर… | अखबार वाले *चाचा",
+   "scenes": [
+    {
+     "type": "run"
+    },
+    {
+     "type": "stall",
+     "from": "चाचा",
+     "at": "चाचा"
+    }
+   ]
+  },
+  {
+   "voice": "chacha",
+   "tts": "तुझे भी मिल गया?",
+   "caps": "*तुझे भी | *मिल गया?",
+   "scenes": [
+    {
+     "type": "face",
+     "who": "chacha",
+     "mood": "shock",
+     "light": "cold",
+     "bg": "cold",
+     "talk": true
+    }
+   ],
+   "pause": 0.45
+  },
+  {
+   "voice": "narrator",
+   "tts": "उनकी आवाज़ काँप रही थी।",
+   "caps": "उनकी *आवाज़ | *काँप रही थी",
+   "scenes": [
+    {
+     "type": "face",
+     "who": "chacha",
+     "mood": "tears",
+     "light": "cold",
+     "bg": "cold"
+    }
+   ]
+  },
+  {
+   "voice": "chacha",
+   "tts": "तीस साल पहले… मुझे भी ऐसा ही अखबार मिला था। और उस दिन… मैंने अपने भाई को खो दिया।",
+   "caps": "*30 साल पहले… | मुझे भी *मिला था | और *उस दिन… | अपने *भाई को खो दिया",
+   "scenes": [
+    {
+     "type": "face",
+     "who": "chacha",
+     "mood": "tears",
+     "light": "cold",
+     "bg": "cold",
+     "talk": true,
+     "s": 2600
+    }
+   ],
+   "pause": 0.5
+  },
+  {
+   "voice": "narrator",
+   "tts": "घड़ी में… छह बजकर पचास मिनट।",
+   "caps": "*घड़ी में… | *6:50",
+   "scenes": [
+    {
+     "type": "clock",
+     "h": 6,
+     "m": 50
+    }
+   ],
+   "pause": 0.4
+  },
+  {
+   "voice": "chacha",
+   "tts": "अखबार जो लिखता है… वो होकर रहता है। बस एक ही रास्ता है…",
+   "caps": "अखबार जो *लिखता है | वो *होकर रहता है | बस एक ही *रास्ता…",
+   "scenes": [
+    {
+     "type": "face",
+     "who": "chacha",
+     "mood": "stern",
+     "light": "red",
+     "bg": "dark",
+     "talk": true,
+     "eyesGlow": true
+    }
+   ],
+   "pause": 0.6
+  },
+  {
+   "voice": "narrator",
+   "tts": "और तभी… लाइट चली गई।",
+   "caps": "और *तभी… | लाइट *चली गई",
+   "scenes": [
+    {
+     "type": "blackout",
+     "at": "चली"
+    }
+   ],
+   "pause": 0.9
+  },
+  {
+   "voice": "narrator",
+   "tts": "अंधेरे में फोन पर मैसेज आया… भेजने वाला… मैं खुद।",
+   "caps": "अंधेरे में *मैसेज | भेजने *वाला… | *मैं खुद",
+   "scenes": [
+    {
+     "type": "phone",
+     "at": "खुद",
+     "msg": "चाचा पर|भरोसा मत करना।"
+    }
+   ],
+   "pause": 0.5
+  },
+  {
+   "voice": "narrator",
+   "tts": "लिखा था: चाचा पर भरोसा मत करना।",
+   "caps": "लिखा *था | चाचा पर *भरोसा | मत *करना",
+   "scenes": [
+    {
+     "type": "face",
+     "who": "hero",
+     "mood": "shock",
+     "light": "phone",
+     "bg": "dark",
+     "s": 3000,
+     "hy": 900
+    }
+   ]
+  },
+  {
+   "voice": "narrator",
+   "tts": "भाग दो के लिए फॉलो करो… और बताओ, तुम किस पर भरोसा करते? माँ… चाचा… या खुद पर?",
+   "caps": "भाग *2 के लिए | *फॉलो करो | किस पर *भरोसा करते? | माँ… चाचा… या *खुद पर?",
+   "scenes": [
+    {
+     "type": "endq"
+    }
+   ]
+  }
+ ]
+}
