@@ -32,14 +32,25 @@ def fmt(n):
     return '₹' + (head + ',' + tail if head else tail)
 
 
-def tts_text(t):
-    """What ElevenLabs reads: ellipses become full stops (they cause hesitations), spaces tidied."""
-    t = t.replace('…', '.').replace('...', '.')
+# Words the voice tends to get wrong, written the way they should SOUND (an episode can add more with "say": {"word": "spoken form"}).
+SAY = {'फॉलो': 'फ़ॉलो', 'मैसेज': 'मेसेज', 'लाइट': 'लाइट', 'ओके': 'ओके'}
+
+
+def tts_text(t, say=None):
+    """What the voice reads. A pause "…" inside a line becomes a comma-pause (a full stop there makes Hindi drop its pitch
+    as if the sentence ended); at the end of a line it becomes "।". Pronunciation fixes from SAY + the episode's "say"."""
+    t = re.sub(r'\s*(…|\.\.\.)\s*$', '।', t.strip())
+    t = re.sub(r'\s*(…|\.\.\.)\s*', ', ', t)
+    t = re.sub(r',\s*([।?!])', r'\1', t)
+    fix = {**SAY, **(say or {})}
+    t = ' '.join(fix.get(w, w) if w in fix else next((w.replace(k, v, 1) for k, v in fix.items() if w.startswith(k) and not w[len(k):].strip('।?!,.')), w) for w in t.split())
     return re.sub(r'\s+', ' ', t).strip()
 
 
 def validate(ep):
     assert ep.get('lines'), 'episode has no lines'
+    for i, ln in enumerate(ep['lines']):
+        assert not re.search(r'[0-9०-९]', ln['tts']), f'line {i}: write numbers as Hindi words in "tts" (सात, तीस, दस) so they are said naturally; digits are fine in "caps"'
     spent = 0
     for i, ln in enumerate(ep['lines']):
         assert ln.get('tts'), f'line {i} missing "tts" (what the voice says)'
@@ -88,6 +99,11 @@ def _tts_line(text, prev, nxt, key, voice, model, vs):
     return audio, words
 
 
+def voice_speed(ep):
+    """Speaking speed, applied inside the voice engine (natural), never by speeding the audio up afterwards."""
+    return float(ep.get('speed', os.environ.get('VOICE_SPEED', '1.1')))
+
+
 def voice_for(ep, ln, engine):
     """A line's "voice" names a character in ep["voices"]; returns that character's settings (or {})."""
     return (ep.get('voices') or {}).get(ln.get('voice', 'narrator'), {})
@@ -98,17 +114,19 @@ def elevenlabs(ep, out_mp3):
     key, voice = os.environ['ELEVENLABS_API_KEY'], os.environ.get('ELEVENLABS_VOICE_ID')
     if not voice: raise SystemExit('ELEVENLABS_VOICE_ID is not set')
     model = os.environ.get('ELEVENLABS_MODEL', 'eleven_multilingual_v2')
-    vs = ep.get('voice_settings', {'stability': 0.5, 'similarity_boost': 0.8, 'style': 0.25, 'use_speaker_boost': True})
-    texts = [tts_text(ln['tts']) for ln in ep['lines']]
+    base = {'stability': 0.42, 'similarity_boost': 0.8, 'style': 0.35, 'use_speaker_boost': True, **ep.get('voice_settings', {})}
+    texts = [tts_text(ln['tts'], ep.get('say')) for ln in ep['lines']]
+    sp = voice_speed(ep)
     parts, lines, t = [], [], 0.0
     for i, tx in enumerate(texts):
         prev = ' '.join(texts[max(0, i - 2):i]); nxt = texts[i + 1] if i + 1 < len(texts) else ''
-        vid = voice_for(ep, ep['lines'][i], 'elevenlabs').get('elevenlabs') or voice
+        cv = voice_for(ep, ep['lines'][i], 'elevenlabs'); vid = cv.get('elevenlabs') or voice
+        vs = {**base, **cv.get('settings', {}), 'speed': round(max(0.7, min(1.2, sp * float(cv.get('slow', 1.0)))), 3)}   # ElevenLabs' own speed: no squashed vowels
         try: a, w = _tts_line(tx, prev, nxt, key, vid, model, vs)
         except SystemExit as ex:
             if vid == voice: raise
             log(f'  line {i}: character voice {vid} failed ({ex}); using the default voice'); a, w = _tts_line(tx, prev, nxt, key, voice, model, vs)
-        a = character_fx(a, voice_for(ep, ep['lines'][i], 'elevenlabs'), natural=True)
+        a = character_fx(a, {'drama': cv.get('drama', 0)}, natural=True)                     # real voices: no pitch shifting, only a little room
         s0 = max(0.0, (w[0][0] if w else 0) - 0.04); e0 = min(len(a) / SR_V, (w[-1][1] if w else len(a) / SR_V) + 0.08)
         a = a[int(s0 * SR_V):int(e0 * SR_V)]; w = [(s - s0, e - s0) for s, e in w]          # trim silence at both ends
         lines.append([(s + t, e + t) for s, e in w])
@@ -147,13 +165,13 @@ def kokoro(ep, out_mp3):
     k = Kokoro(str(d / 'kokoro-v1.0.onnx'), str(d / 'voices-v1.0.bin'))
     parts, lines, t = [], [], 0.0
     for i, ln in enumerate(ep['lines']):
-        v = voice_for(ep, ln, 'kokoro'); tx = tts_text(ln['tts'])
-        a, sr = k.create(tx, voice=v.get('kokoro', 'hm_omega'), speed=float(v.get('kokoro_speed', 1.0)), lang='hi')
+        v = voice_for(ep, ln, 'kokoro'); tx = tts_text(ln['tts'], ep.get('say'))
+        a, sr = k.create(tx, voice=v.get('kokoro', 'hm_omega'), speed=voice_speed(ep) * float(v.get('kokoro_speed', 1.0)) * float(v.get('slow', 1.0)), lang='hi')
         a = np.asarray(a, dtype=np.float32)
         if sr != SR_V:
             r = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(sr), '-ac', '1', '-i', 'pipe:0', '-f', 'f32le', '-ar', str(SR_V), '-ac', '1', 'pipe:1'], input=a.tobytes(), capture_output=True, check=True)
             a = np.frombuffer(r.stdout, dtype=np.float32).copy()
-        a = character_fx(a, v)
+        a = character_fx(a, {**v, 'slow': 1.0})
         lvl = np.abs(a); on = np.where(lvl > 0.02 * lvl.max())[0]
         if len(on): a = a[max(0, on[0] - int(0.03 * SR_V)):on[-1] + int(0.08 * SR_V)]
         dur = len(a) / SR_V; toks = tx.split(); wts = [len(w) + 2 for w in toks]; tot = sum(wts); acc = 0; tw = []
@@ -176,7 +194,7 @@ def estimate(ep, gap=0.32, t0=0.3):
             d = 0.12 + len(w) * 0.06; tw.append((t, t + d * 0.9)); t += d + (0.16 if re.search(r'[,:]$', w) else 0.28 if re.search(r'[.?!।]$', w) else 0)
         res.append(tw); t += gap
     # calibrate to the real ElevenLabs Hindi pace (~8 characters a second before the speed-up), so test renders match real ones
-    sp = float(ep.get('speed', os.environ.get('VOICE_SPEED', '1.25')))
+    sp = voice_speed(ep)
     target = t0 + sum(len(ln['tts']) for ln in ep['lines']) / (8.0 * sp)
     f = target / t
     return [[(s * f, e * f) for s, e in tw] for tw in res], target
@@ -228,13 +246,7 @@ def main():
         tts_times = kokoro(ep, mp3); audio_dur = duration(mp3)
     else:
         tts_times = elevenlabs(ep, mp3); audio_dur = duration(mp3)
-    speed = float(ep.get('speed', os.environ.get('VOICE_SPEED', '1.25')))
-    if not (a.estimate or a.check) and abs(speed - 1) > 0.01:
-        fast = BUILD / 'data' / 'voice_fast.mp3'
-        sh('ffmpeg', '-v', 'error', '-y', '-i', str(mp3), '-filter:a', f'atempo={speed}', '-b:a', '160k', str(fast))
-        fast.replace(mp3); audio_dur = duration(mp3)
-        tts_times = [[(s0 / speed, e0 / speed) for s0, e0 in tw] for tw in tts_times]
-        log(f'voice sped up x{speed}')
+    speed = voice_speed(ep)
     if not (a.estimate or a.check):
         chars = sum(len(l['tts']) for l in ep['lines']); exp = chars / (11.0 if a.kokoro else 8.0) / speed
         log(f'voice {audio_dur:.1f}s (expected ~{exp:.0f}s)')
