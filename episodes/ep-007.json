@@ -1,0 +1,113 @@
+{
+ "ep": 7,
+ "engine": "3d",
+ "project": "engine3d/titli",
+ "title": "What if a caterpillar crawled into your ear?",
+ "language": "en",
+ "speed": 1.0,
+ "cps": 14,
+ "lead": 0.35,
+ "outro": 1.6,
+ "music": "creep",
+ "voices": {
+  "narrator": {
+   "elevenlabs": "nPczCjzI2devNBz1zQrb",
+   "settings": {
+    "stability": 0.4,
+    "style": 0.35
+   },
+   "drama": 0.05,
+   "kokoro": "am_michael"
+  }
+ },
+ "thumb_at": -3.0,
+ "post": {
+  "title": "What if a caterpillar crawled into your ear while you sleep? 🐛🦋 #shorts",
+  "description": "What would happen if a caterpillar crawled into your ear and turned into a butterfly? (fiction)\nSend this to that friend who never cleans their ears 😂\n#whatif #shorts #3danimation #butterfly #caterpillar #funny #fyp",
+  "tags": [
+   "what if",
+   "caterpillar",
+   "butterfly",
+   "3d animation",
+   "shorts",
+   "funny"
+  ]
+ },
+ "lines": [
+  {
+   "voice": "narrator",
+   "text": "What would happen if, while you were sleeping,",
+   "caps": "What would *happen | while you were *sleeping"
+  },
+  {
+   "voice": "narrator",
+   "text": "a tiny caterpillar crawled into your ear?",
+   "caps": "a tiny *caterpillar | crawled *into | your *ear?"
+  },
+  {
+   "voice": "narrator",
+   "text": "It's not lost… it's looking for a safe place.",
+   "caps": "It's not *lost… | it's *looking | for a *safe place"
+  },
+  {
+   "voice": "narrator",
+   "text": "And your ear is warm, dark and quiet. Perfect.",
+   "caps": "your ear is *warm | dark and *quiet | *Perfect"
+  },
+  {
+   "voice": "narrator",
+   "text": "So it starts spinning silk,",
+   "caps": "So it *starts | *spinning silk"
+  },
+  {
+   "voice": "narrator",
+   "text": "wrapping itself into a cocoon.",
+   "caps": "*wrapping itself | into a *cocoon"
+  },
+  {
+   "voice": "narrator",
+   "text": "For days, you hear a strange crinkling sound…",
+   "caps": "For *days | a *strange | *crinkling sound…"
+  },
+  {
+   "voice": "narrator",
+   "text": "and you think it's just earwax.",
+   "caps": "you *think | it's just *earwax"
+  },
+  {
+   "voice": "narrator",
+   "text": "But inside, something is changing.",
+   "caps": "But *inside | something is *changing"
+  },
+  {
+   "voice": "narrator",
+   "text": "Then one morning… crack.",
+   "caps": "Then one *morning… | *crack"
+  },
+  {
+   "voice": "narrator",
+   "text": "The cocoon splits open,",
+   "caps": "The *cocoon | *splits open"
+  },
+  {
+   "voice": "narrator",
+   "text": "and a butterfly unfolds its wings… inside your ear.",
+   "caps": "a *butterfly | *unfolds its wings… | *inside your ear"
+  },
+  {
+   "voice": "narrator",
+   "text": "It flutters, it tickles, and it can't wait to get out.",
+   "caps": "It *flutters | it *tickles | it can't *wait | to get *out"
+  },
+  {
+   "voice": "narrator",
+   "text": "So you shake your head… and out it flies.",
+   "caps": "So you *shake | your *head… | and out it *flies"
+  },
+  {
+   "voice": "narrator",
+   "text": "Send this to that friend who never cleans their ears… they might have one too.",
+   "caps": "Send this to *that friend | who never *cleans | their *ears… | they might have one *too"
+  }
+ ]
+}
