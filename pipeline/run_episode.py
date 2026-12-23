@@ -166,7 +166,7 @@ def kokoro(ep, out_mp3):
     parts, lines, t = [], [], 0.0
     for i, ln in enumerate(ep['lines']):
         v = voice_for(ep, ln, 'kokoro'); tx = tts_text(ln['tts'], ep.get('say'))
-        a, sr = k.create(tx, voice=v.get('kokoro', 'hm_omega'), speed=voice_speed(ep) * float(v.get('kokoro_speed', 1.0)) * float(v.get('slow', 1.0)), lang='hi')
+        a, sr = k.create(tx, voice=v.get('kokoro', 'hm_omega'), speed=voice_speed(ep) * float(v.get('kokoro_speed', 1.0)) * float(v.get('slow', 1.0)), lang={'en': 'en-us'}.get(ep.get('language', 'hi'), ep.get('language', 'hi')))
         a = np.asarray(a, dtype=np.float32)
         if sr != SR_V:
             r = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(sr), '-ac', '1', '-i', 'pipe:0', '-f', 'f32le', '-ar', str(SR_V), '-ac', '1', 'pipe:1'], input=a.tobytes(), capture_output=True, check=True)
@@ -219,7 +219,7 @@ def word_list(ep, tts_times):
 def validate_3d(ep):
     assert ep.get('lines'), 'episode has no lines'
     for i, ln in enumerate(ep['lines']):
-        assert not re.search(r'[0-9०-९]', ln['text']), f'line {i}: write numbers as Hindi words in "text"'
+        assert not re.search(r'[0-9०-९]', ln['text']), f'line {i}: write numbers as words in "text" (seven, three hundred)'
         for ch in ln['caps'].split('|'): assert ch.count('*') == 1, f'line {i}: caption chunk "{ch.strip()}" needs exactly one *yellow word'
 
 
@@ -231,7 +231,7 @@ def run_3d(ep, n, state, a):
     ep2 = {**ep, 'lines': [{**ln, 'tts': ln['text']} for ln in ep['lines']]}
     mp3 = B / 'data' / 'voice.mp3'; lead, outro = float(ep.get('lead', 0.35)), float(ep.get('outro', 1.2))
     tts_times = kokoro(ep2, mp3) if (a.kokoro or os.environ.get('VOICE_ENGINE') == 'kokoro') else elevenlabs(ep2, mp3)
-    vd0 = duration(mp3); chars = sum(len(l['text']) for l in ep['lines']); exp = chars / (11.0 if a.kokoro else 8.0) / voice_speed(ep)
+    vd0 = duration(mp3); chars = sum(len(l['text']) for l in ep['lines']); exp = chars / (11.0 if a.kokoro else float(ep.get('cps', 8.0))) / voice_speed(ep)
     log(f'voice {vd0:.1f}s (expected ~{exp:.0f}s)')
     if not (0.45 * exp < vd0 < 2.2 * exp): raise SystemExit('voice length looks wrong: refusing to publish')
     sh('ffmpeg', '-v', 'error', '-y', '-i', str(mp3), '-af', f'adelay={int(lead * 1000)}:all=1', '-ar', '48000', '-ac', '2', str(B / 'data' / 'narration.wav'))
@@ -289,7 +289,8 @@ def main():
     queue = state.get('queue', [])
     n = a.ep or (queue[0] if queue else state['next_ep'])
     epf = ROOT / 'episodes' / f'ep-{n:03d}.json'
-    if not epf.exists(): raise SystemExit(f'No episode file for episode {n}: {epf.name}. Add it (or the queue is empty).')
+    if not epf.exists():
+        log(f'No episode file for episode {n} ({epf.name}) yet: nothing to post this slot.'); return
     ep = json.loads(epf.read_text()); is3d = ep.get('engine') == '3d'; spent = 0 if is3d else validate(ep)
     posted = [e for e in state.get('log', []) if e.get('ep') == n]
     if posted and not (a.no_upload or a.estimate or a.check or a.force):

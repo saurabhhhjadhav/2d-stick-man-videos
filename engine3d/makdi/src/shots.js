@@ -53,7 +53,7 @@ export function buildShots(E) {
   const mspAt = (a, z, h, fwd, phase, amt = 1, fang = 0) => { const w = K.wallPoint(a, z, h); msp.group.visible = true; placeOn(msp.group, w.p, w.n, fwd); msp.pose(phase, amt, fang); return w.p; };
   const setDust = (t, z0) => { dust.visible = true; const a = dust.geometry.attributes.position.array; for (let i = 0; i < DN; i++) { const r = 1.1 * Math.sqrt(rnd(i)), th = rnd(i + 7) * 6.28 + t * 0.1, z = z0 - ((rnd(i + 3) * 6 + t * (0.25 + rnd(i + 5) * 0.3)) % 6); a[i * 3] = Math.cos(th) * r; a[i * 3 + 1] = Math.sin(th) * r + 0.05 * Math.sin(t + i); a[i * 3 + 2] = z; } dust.geometry.attributes.position.needsUpdate = true; };
   const axisCam = (c, k, up = 0.0, back = 1.0) => { const toAxis = V3(-c.x, -c.y, 0).normalize(); return c.clone().addScaledVector(toAxis, k).add(V3(0, up, back)); };
-  const tag = () => { ctx.save(); ctx.font = '700 34px Poppins'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fillText('काल्पनिक  /  FICTION', 540, 120); ctx.restore(); };
+  const tag = () => { ctx.save(); ctx.font = '700 34px Poppins'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fillText('FICTION', 540, 120); ctx.restore(); };
   const PATH = new THREE.CatmullRomCurve3([V3(0.47, -0.32, 0.12), V3(0.36, -0.24, 0.33), V3(0.22, -0.26, 0.45), V3(0.11, -0.25, 0.52), V3(0.055, -0.235, 0.535)]);
 
   // S01 · sleeper, night, push-in
@@ -64,7 +64,7 @@ export function buildShots(E) {
   cue(0.1, 'snore', { dur: 2.4 });
 
   // S02 · spider crosses the cheek and slips into the nostril on घुस
-  { const i = 1, st = cut(i), gh = Wd('घुस', i);
+  { const i = 1, st = cut(i), gh = Wd('into', i);
     add({ id: 'S02', at: st, note: 'spider walks cheek → nostril, disappears inside on घुस', draw(lt, d, t, blit) {
       resetB('night'); breathe(t); hd.face({ lid: 1, mouth: 0.08 });
       const tt = t - st, k = clamp(tt / (gh - st + 0.25)), u = eio(k), p = PATH.getPointAt(Math.min(0.999, u)), ahead = PATH.getPointAt(Math.min(1, u + 0.02)).sub(p);
@@ -78,7 +78,7 @@ export function buildShots(E) {
     cue(gh, 'slurp'); }
 
   // S03 · macro: the spider faces us at the nostril, fangs, turns away on नहीं
-  { const i = 2, st = cut(i), nh = Wd('नहीं', i);
+  { const i = 2, st = cut(i), nh = Wd('bite', i);
     add({ id: 'S03', at: st, note: 'macro: spider faces camera, fangs, turns on नहीं', draw(lt, d, t, blit) {
       resetT(); setDust(t, 1);
       const turn = eio(seg(t, nh - 0.1, nh + 0.5)), fwd = V3(Math.sin(turn * Math.PI) * 0.6, 0, 1 - 2 * turn).normalize();
@@ -87,7 +87,7 @@ export function buildShots(E) {
     } }); }
 
   // S04 · tracking shot deeper; arrives in the wide chamber on घर
-  { const i = 3, st = cut(i), gh = Wd('घर', i);
+  { const i = 3, st = cut(i), gh = Wd('move', i);
     add({ id: 'S04', at: st, note: 'follow the spider deeper; arrives on घर', draw(lt, d, t, blit) {
       resetT(); setDust(t, 0);
       const k = eio(clamp((t - st) / (gh - st + 0.3))), z = lerp(-0.6, K.WEBZ + 0.6, k);
@@ -106,7 +106,7 @@ export function buildShots(E) {
     } }); cue(st + 0.2, 'riser', { dur: 1.6, gain: 0.5 }); }
 
   // S06 · the whole web
-  { const i = 5, st = cut(i), jl = Wd('जाला', i);
+  { const i = 5, st = cut(i), jl = Wd('web', i);
     add({ id: 'S06', at: st, note: 'full web grows, camera pulls back', draw(lt, d, t, blit) {
       resetT(); setDust(t, -3); web.group.visible = true; web.grow(seg(t, st, jl), seg(t, jl - 0.15, jl + 0.9));
       mspAt(Math.PI / 2 - 0.1, K.WEBZ, 0.05, V3(0, -1, 0), lt * 10, 0.6);
@@ -114,7 +114,7 @@ export function buildShots(E) {
     } }); cue(st + 0.4, 'shimmer', { dur: 1.2 }); }
 
   // S07 · the web breathes
-  { const i = 6, st = cut(i), tn = Wd('टूटता', i);
+  { const i = 6, st = cut(i), tn = Wd('never', i);
     add({ id: 'S07', at: st, note: 'web bulges with each breath; stops on टूटता', draw(lt, d, t, blit) {
       resetT(); web.group.visible = true; web.grow(1, 1);
       const br = Math.sin(lt * 3.2) * (1 - 0.7 * seg(t, tn, tn + 0.4)); web.group.position.z = K.WEBZ + 0.28 * br; web.group.rotation.z = 0.02 * br;
@@ -123,7 +123,7 @@ export function buildShots(E) {
     } }); cue(st + 0.1, 'breath', { dur: Le(6) - st + 0.2 }); cue(tn, 'thud', { gain: 0.5 }); }
 
   // S08 · first eggs
-  { const i = 7, st = cut(i), ad = Wd('अंडे', i);
+  { const i = 7, st = cut(i), ad = Wd('eggs', i);
     add({ id: 'S08', at: st, note: 'first eggs pop out on अंडे', draw(lt, d, t, blit) {
       resetT(); web.group.visible = true; web.grow(1, 1); eggs.group.visible = true;
       eggs.place((j) => (j < 6 ? eob(seg(t, ad + j * 0.18, ad + j * 0.18 + 0.3)) : 0));
@@ -132,17 +132,17 @@ export function buildShots(E) {
     } }); cue(ad, 'plop'); }
 
   // S09 · 1, 2 … then 300
-  { const i = 8, st = cut(i), dd = Wd('दो', i), nh = Wd('नहीं', i), ts = Wd('तीन', i);
+  { const i = 8, st = cut(i), dd = Wd('two', i), nh = Wd('no', i), ts = Wd('three', i);
     add({ id: 'S09', at: st, note: 'eggs 1, 2, then all 300 pop in on नहीं; "300" pill', draw(lt, d, t, blit) {
       resetT(); web.group.visible = true; web.grow(1, 1); eggs.group.visible = true;
       eggs.place((j) => (j === 0 ? 1 : j === 1 ? eob(seg(t, dd, dd + 0.25)) : eob(seg(t, nh + j * 0.0045, nh + j * 0.0045 + 0.22))));
       const c = eggs.world(0), k = eio(seg(t, nh, nh + 1.2));
       cam.position.copy(lerpV(axisCam(c, 0.6, 0, 0.75), axisCam(c, 1.05, 0, 2.3), k)); cam.lookAt(c.clone().add(V3(0, 0, -0.1))); tun(c, { aperture: 0.0025, exposure: 0.9 }); blit();
       const pk = eob(seg(t, ts - 0.05, ts + 0.3)); if (pk > 0) pill('300', 540, 520, 3.2 * pk, '#FFD43B');
-    } }); cue(Wd('एक', 8), 'pop', { gain: 0.5 }); cue(dd, 'pop', { gain: 0.5 }); cue(nh, 'popburst', { dur: 1.3 }); }
+    } }); cue(Wd('One', 8), 'pop', { gain: 0.5 }); cue(dd, 'pop', { gain: 0.5 }); cue(nh, 'popburst', { dur: 1.3 }); }
 
   // S10 · the sleeper twitches
-  { const i = 9, st = cut(i), gd = Wd('गुदगुदी', i);
+  { const i = 9, st = cut(i), gd = Wd('tickle', i);
     add({ id: 'S10', at: st, note: 'sleeper frowns, head wiggles on गुदगुदी', draw(lt, d, t, blit) {
       resetB('night'); breathe(t); const wig = Math.sin(lt * 30) * Math.exp(-((t - gd - 0.3) ** 2) * 8);
       hd.face({ lid: 1, brow: -0.8 * eo(seg(lt, 0.2, 0.8)), mouth: 0.12 + 0.1 * Math.abs(wig) });
@@ -151,7 +151,7 @@ export function buildShots(E) {
     } }); cue(gd, 'sniff'); }
 
   // S11 · eggs crack, babies tumble out
-  { const i = 10, st = cut(i), ft = Wd('फूट', i);
+  { const i = 10, st = cut(i), ft = Wd('hatching', i);
     add({ id: 'S11', at: st, note: 'eggs wobble then pop from फूट; babies appear', draw(lt, d, t, blit) {
       resetT(); web.group.visible = true; web.grow(1, 1); eggs.group.visible = true; swarm.im.visible = true;
       const hatch = (j) => seg(t, ft + rnd(j) * 1.6, ft + rnd(j) * 1.6 + 0.12);
@@ -220,7 +220,7 @@ export function buildShots(E) {
       }
       faceSwarm.commit();
       cam.position.copy(lerpV(V3(0.1, 0.9, 2.9), V3(0.03, 0.75, 2.2), eio(lt / d))); cam.lookAt(FACE); bed(FACE); blit();
-    } }); cue(st, 'skitter', { dur: 3.5, gain: 0.5 }); cue(Wd('जगह', 14), 'boom', { gain: 0.6 }); }
+    } }); cue(st, 'skitter', { dur: 3.5, gain: 0.5 }); cue(Wd('why', 14), 'boom', { gain: 0.6 }); }
 
   S.forEach((s, k) => { if (k) cue(s.at, 'whoosh', { gain: 0.35 }); });
   return { shots: S, cues: CUES };

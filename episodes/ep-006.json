@@ -2,110 +2,112 @@
  "ep": 6,
  "engine": "3d",
  "project": "engine3d/makdi",
- "title": "अगर मकड़ी नाक में घुस जाए?",
- "speed": 1.1,
+ "title": "What if a spider crawled into your nose?",
+ "speed": 1.0,
  "lead": 0.35,
  "outro": 1.2,
  "music": "creep",
  "voices": {
   "narrator": {
-   "elevenlabs": "C6bNzuyKJwh8laQkE9NH",
+   "elevenlabs": "nPczCjzI2devNBz1zQrb",
    "settings": {
     "stability": 0.4,
-    "style": 0.4
+    "style": 0.35
    },
-   "drama": 0.1,
-   "kokoro": "hm_omega"
+   "drama": 0.05,
+   "kokoro": "am_michael"
   }
  },
  "thumb_at": -3.5,
  "post": {
-  "title": "अगर सोते वक़्त मकड़ी नाक में घुस जाए? 🕷️👃 #shorts",
-  "description": "सोते वक़्त एक मकड़ी नाक में घुस जाए तो क्या होगा? (काल्पनिक / fiction)\nये वीडियो उस दोस्त को भेजो जो रात भर खर्राटे लेता है 😂\n#whatif #hindi #shorts #3danimation #spider #funny",
+  "title": "What if a spider crawled into your nose while you sleep? 🕷️👃 #shorts",
+  "description": "What would happen if a spider crawled into your nose while you were sleeping? (fiction)\nSend this to that friend who sneezes the loudest 😂\n#whatif #shorts #3danimation #spider #funny #fyp",
   "tags": [
    "what if",
-   "hindi",
    "spider",
    "3d animation",
    "shorts",
-   "funny"
+   "funny",
+   "what would happen"
   ]
  },
  "lines": [
   {
    "voice": "narrator",
-   "text": "सोचो… अगर रात को सोते वक़्त,",
-   "caps": "*सोचो… | रात को *सोते वक़्त"
+   "text": "What would happen if, while you were sleeping,",
+   "caps": "What would *happen | while you were *sleeping"
   },
   {
    "voice": "narrator",
-   "text": "एक मकड़ी तुम्हारी नाक में घुस जाए?",
-   "caps": "एक *मकड़ी | तुम्हारी *नाक में | *घुस जाए?"
+   "text": "a spider crawled right into your nose?",
+   "caps": "a *spider | crawled right *into | your *nose?"
   },
   {
    "voice": "narrator",
-   "text": "वो तुम्हें काटती नहीं…",
-   "caps": "वो *काटती | *नहीं…"
+   "text": "Well, it doesn't bite you…",
+   "caps": "Well, it doesn't *bite | *you…"
   },
   {
    "voice": "narrator",
-   "text": "बल्कि अंदर जाकर… अपना घर बनाने लगती है।",
-   "caps": "बल्कि *अंदर जाकर | अपना *घर | *बनाने लगती है"
+   "text": "Instead, it decides to move in.",
+   "caps": "*Instead | it *decides | to *move in"
   },
   {
    "voice": "narrator",
-   "text": "पहले एक पतला सा धागा…",
-   "caps": "पहले *एक | पतला सा *धागा…"
+   "text": "First, a single silky thread…",
+   "caps": "*First | a single *silky thread…"
   },
   {
    "voice": "narrator",
-   "text": "फिर पूरा जाला।",
-   "caps": "फिर पूरा *जाला"
+   "text": "then a whole web.",
+   "caps": "then a whole *web"
   },
   {
    "voice": "narrator",
-   "text": "हर साँस के साथ जाला हिलता है… पर टूटता नहीं।",
-   "caps": "हर *साँस के साथ | जाला *हिलता है | पर *टूटता नहीं"
+   "text": "Every breath you take shakes it… but it never breaks.",
+   "caps": "Every *breath | *shakes it… | but it *never breaks"
   },
   {
    "voice": "narrator",
-   "text": "और फिर… वो अंडे देती है।",
-   "caps": "और *फिर… | वो *अंडे देती है"
+   "text": "And then… it starts laying eggs.",
+   "caps": "And *then… | it *starts | laying *eggs"
   },
   {
    "voice": "narrator",
-   "text": "एक, दो… नहीं, पूरे तीन सौ।",
-   "caps": "*एक, दो… | *नहीं… | पूरे *तीन सौ"
+   "text": "One, two… no, three hundred.",
+   "caps": "*One, two… | *no… | *three hundred"
   },
   {
    "voice": "narrator",
-   "text": "तुम्हें लगता है ज़ुकाम हो गया है… नाक में अजीब सी गुदगुदी।",
-   "caps": "लगता है *ज़ुकाम | हो *गया है… | अजीब सी *गुदगुदी"
+   "text": "You think it's just a cold… that weird tickle in your nose.",
+   "caps": "You *think | it's just a *cold… | that weird *tickle"
   },
   {
    "voice": "narrator",
-   "text": "पर असल में… अंडे फूट रहे हैं।",
-   "caps": "पर *असल में… | अंडे *फूट रहे हैं"
+   "text": "But actually… the eggs are hatching.",
+   "caps": "But *actually… | the eggs are *hatching"
   },
   {
    "voice": "narrator",
-   "text": "सैकड़ों छोटी-छोटी मकड़ियाँ… हर दिशा में भाग रही हैं।",
-   "caps": "*सैकड़ों | छोटी-छोटी *मकड़ियाँ | हर *दिशा में"
+   "text": "Hundreds of tiny spiders, running in every direction.",
+   "caps": "*Hundreds | of tiny *spiders | in every *direction"
   },
   {
    "voice": "narrator",
-   "text": "और सुबह जब तुम्हें ज़ोर की छींक आती है…",
-   "caps": "सुबह *ज़ोर की | *छींक आती है…"
+   "text": "And the next morning, when you finally sneeze…",
+   "caps": "the next *morning | when you finally *sneeze…"
   },
   {
    "voice": "narrator",
-   "text": "पूरी की पूरी फ़ौज… बाहर आ जाती है।",
-   "caps": "पूरी की पूरी *फ़ौज… | *बाहर!"
+   "text": "the entire army comes flying out.",
+   "caps": "the entire *army | comes *flying out"
   },
   {
    "voice": "narrator",
-   "text": "ये वीडियो उस दोस्त को भेजो… जो रात भर खर्राटे लेता है। उसकी नाक में… जगह बहुत है।",
-   "caps": "ये वीडियो *भेजो | उस *दोस्त को | जो *खर्राटे लेता है | उसकी *नाक में… | *जगह बहुत है"
+   "text": "Send this to that friend who sneezes the loudest… now you know why.",
+   "caps": "Send this to *that friend | who sneezes the *loudest… | now you know *why"
   }
- ]
+ ],
+ "language": "en",
+ "cps": 14
 }
