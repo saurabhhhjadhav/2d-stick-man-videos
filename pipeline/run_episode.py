@@ -215,6 +215,69 @@ def word_list(ep, tts_times):
     return words, out_lines
 
 
+# ---------- 3D episodes (engine3d/<project>: three.js, rendered in software WebGL) ----------
+def validate_3d(ep):
+    assert ep.get('lines'), 'episode has no lines'
+    for i, ln in enumerate(ep['lines']):
+        assert not re.search(r'[0-9०-९]', ln['text']), f'line {i}: write numbers as Hindi words in "text"'
+        for ch in ln['caps'].split('|'): assert ch.count('*') == 1, f'line {i}: caption chunk "{ch.strip()}" needs exactly one *yellow word'
+
+
+def run_3d(ep, n, state, a):
+    validate_3d(ep)
+    B = ROOT / 'build3d'
+    if B.exists(): shutil.rmtree(B)
+    shutil.copytree(ROOT / ep['project'], B); (B / 'data').mkdir(exist_ok=True)
+    ep2 = {**ep, 'lines': [{**ln, 'tts': ln['text']} for ln in ep['lines']]}
+    mp3 = B / 'data' / 'voice.mp3'; lead, outro = float(ep.get('lead', 0.35)), float(ep.get('outro', 1.2))
+    tts_times = kokoro(ep2, mp3) if (a.kokoro or os.environ.get('VOICE_ENGINE') == 'kokoro') else elevenlabs(ep2, mp3)
+    vd0 = duration(mp3); chars = sum(len(l['text']) for l in ep['lines']); exp = chars / (11.0 if a.kokoro else 8.0) / voice_speed(ep)
+    log(f'voice {vd0:.1f}s (expected ~{exp:.0f}s)')
+    if not (0.45 * exp < vd0 < 2.2 * exp): raise SystemExit('voice length looks wrong: refusing to publish')
+    sh('ffmpeg', '-v', 'error', '-y', '-i', str(mp3), '-af', f'adelay={int(lead * 1000)}:all=1', '-ar', '48000', '-ac', '2', str(B / 'data' / 'narration.wav'))
+    words, lines = [], []
+    for i, (ln, tw) in enumerate(zip(ep['lines'], tts_times)):
+        toks = ln['text'].split()
+        if len(tw) != len(toks): log(f'note: line {i} has {len(toks)} words but {len(tw)} timings; matching by position')
+        lw = []
+        for k, w in enumerate(toks):
+            s0, e0 = tw[min(k, len(tw) - 1)] if tw else (0, 0.1); s0 += lead; e0 += lead
+            if lw and s0 <= lw[-1]['s']: s0 = lw[-1]['s'] + 0.06
+            lw.append({'w': w, 'line': i, 's': round(s0, 3), 'e': round(max(e0, s0 + 0.05), 3)})
+        words += lw; lines.append({'i': i, 'text': ln['text'], 'start': lw[0]['s'], 'end': lw[-1]['e']})
+    dur = round(max(vd0 + lead, lines[-1]['end']) + outro, 3)
+    (B / 'data' / 'words.json').write_text(json.dumps(words, ensure_ascii=False, indent=1))
+    (B / 'data' / 'lines.json').write_text(json.dumps({'duration': dur, 'lines': lines}, ensure_ascii=False, indent=1))
+    sc = json.loads((B / 'script.json').read_text()); sc['lines'] = [{'text': l['text'], 'caps': l['caps']} for l in ep['lines']]
+    sc['music'] = ep.get('music', sc.get('music')); (B / 'script.json').write_text(json.dumps(sc, ensure_ascii=False, indent=1))
+    env = {**os.environ, 'SOFTWARE_GL': '1', 'FPS': '24', 'QS': os.environ.get('QS3D', '&res=1&aa=4&shadow=2048')}
+    run = lambda *c: subprocess.run(c, cwd=B, env=env, capture_output=True, text=True)
+    r = run('node', 'tools/capture.mjs', 'check')
+    if 'CHECK OK' not in r.stdout: raise SystemExit('3D engine check failed:\n' + (r.stdout + r.stderr)[-3000:])
+    log(f'check ok · {dur:.1f} s'); 
+    if a.check: return
+    r = run('node', 'tools/capture.mjs', 'cues'); r.returncode and sys.exit('cues failed: ' + r.stderr[-1500:])
+    sh(sys.executable, 'tools/mix.py', '.', cwd=B)
+    RENDERS.mkdir(exist_ok=True); silent = B / 'silent.mp4'; out = RENDERS / f'ep-{n:03d}.mp4'
+    upto = os.environ.get('RENDER_TO')                                           # test renders: only the first N seconds
+    T0 = time.time(); r = subprocess.run(['node', 'tools/capture.mjs', 'video', str(silent), *(['0', upto] if upto else [])], cwd=B, env=env, text=True)
+    if r.returncode: raise SystemExit('3D render failed')
+    log(f'3D render took {(time.time() - T0) / 60:.1f} min')
+    # the cut leads each line by ~80 ms, so the soundtrack goes 70 ms earlier (measured with the soundtrack sync check)
+    sh('ffmpeg', '-v', 'error', '-y', '-i', str(silent), '-ss', '0.07', '-i', str(B / 'data' / 'mix.wav'), '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-crf', '18', '-preset', 'slow',
+       '-pix_fmt', 'yuv420p', '-af', 'apad,loudnorm=I=-14:TP=-1.5', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-shortest', str(out))
+    tt = float(ep.get('thumb_at', 1.0)); tt = tt if tt >= 0 else dur + tt
+    thumb = RENDERS / f'ep-{n:03d}-thumbnail.jpg'
+    r = run('node', 'tools/capture.mjs', 'frames', str(B / 'thumb'), f'{min(tt, (float(upto) if upto else dur) - 0.5):.2f}')
+    th = sorted((B / 'thumb').glob('*.jpg')) if (B / 'thumb').exists() else []
+    if th: shutil.copy(th[0], thumb)
+    else: log('thumbnail failed (video still fine)'); thumb = None
+    vd = duration(out); log(f'rendered {out.name} ({vd:.1f}s, {out.stat().st_size / 1e6:.1f} MB)')
+    if not upto and abs(vd - dur) > 1.0: raise SystemExit('rendered length does not match the timeline')
+    if vd > 178: raise SystemExit('video is over the 3-minute Shorts limit')
+    return out, thumb
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--ep', type=int); ap.add_argument('--audio'); ap.add_argument('--estimate', action='store_true')
@@ -223,15 +286,27 @@ def main():
     ap.add_argument('--kokoro', action='store_true', help='free offline voices (no ElevenLabs), for test renders')
     a = ap.parse_args()
     state = json.loads(STATE.read_text()) if STATE.exists() else {'next_ep': 1, 'log': []}
-    n = a.ep or state['next_ep']
+    queue = state.get('queue', [])
+    n = a.ep or (queue[0] if queue else state['next_ep'])
     epf = ROOT / 'episodes' / f'ep-{n:03d}.json'
     if not epf.exists(): raise SystemExit(f'No episode file for episode {n}: {epf.name}. Add it (or the queue is empty).')
-    ep = json.loads(epf.read_text()); spent = validate(ep)
+    ep = json.loads(epf.read_text()); is3d = ep.get('engine') == '3d'; spent = 0 if is3d else validate(ep)
     posted = [e for e in state.get('log', []) if e.get('ep') == n]
     if posted and not (a.no_upload or a.estimate or a.check or a.force):
         raise SystemExit(f'episode {n} was already posted on {posted[-1]["at"]} ({posted[-1].get("drive")}). Not uploading it again. Use --force (or the workflow\'s "force" box) if you really want a second copy.')
     log(f'episode {n}: {ep.get("title")} · spends {fmt(spent)}' if ep.get('balance') else f'episode {n}: {ep.get("title")}')
 
+    if is3d:
+        res = run_3d(ep, n, state, a)
+        if a.check: return
+        out, thumb = res
+    else:
+        out, thumb = render_2d(ep, n, a)
+        if out is None: return
+    publish(ep, n, state, a, out, thumb)
+
+
+def render_2d(ep, n, a):
     if BUILD.exists(): shutil.rmtree(BUILD)
     shutil.copytree(ENGINE, BUILD); (BUILD / 'data').mkdir(exist_ok=True)
     mp3 = BUILD / 'data' / 'voice.mp3'
@@ -263,7 +338,7 @@ def main():
     chk = sh('node', 'tools/capture.mjs', 'check', cwd=BUILD)
     if 'CHECK OK' not in chk: raise SystemExit('engine check failed:\n' + chk[-3000:])
     log(f'check ok · {dur:.1f} s')
-    if a.check: print(chk); return
+    if a.check: print(chk); return None, None
     sh('node', 'tools/capture.mjs', 'cues', cwd=BUILD)
     sh(sys.executable, 'tools/mix.py', '.', cwd=BUILD)
     RENDERS.mkdir(exist_ok=True)
@@ -279,9 +354,12 @@ def main():
     if vd > 178: raise SystemExit(f'video is {vd:.0f}s: over the 3-minute Shorts limit. Shorten the script (or raise "speed").')
     if vd > 95: log(f'WARNING: {vd:.0f}s is long for a short (aim for 60-90 s); trim the next scripts')
     if abs(vd - dur) > 1.0: raise SystemExit('rendered length does not match the timeline')
+    return out, thumb
 
+
+def publish(ep, n, state, a, out, thumb):
     link = None
-    if not a.no_upload and not a.estimate and not a.kokoro:
+    if not a.no_upload and not a.estimate and not a.kokoro and not os.environ.get('RENDER_TO'):
         from upload_drive import upload, upload_thumbnail
         post = ep.get('post', {})
         link = upload(out, f'What If {n:02d} - {ep.get("title", "")}.mp4', post.get('title', ''), post.get('description', ''), post.get('tags', []))
@@ -289,7 +367,8 @@ def main():
         if thumb:
             try: log('thumbnail:', upload_thumbnail(thumb, f'What If {n:02d} - {ep.get("title", "")} - thumbnail.jpg'))
             except Exception as ex: log('thumbnail upload failed (video already uploaded):', ex)
-        if not a.ep or a.ep == state['next_ep']:
+        if n in state.get('queue', []): state['queue'].remove(n)
+        elif not a.ep or a.ep == state['next_ep']:
             state['next_ep'] = n + 1
         state.setdefault('log', []).append({'ep': n, 'title': ep.get('title'), 'at': time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime()), 'drive': link})
         STATE.parent.mkdir(exist_ok=True); STATE.write_text(json.dumps(state, indent=1, ensure_ascii=False))

@@ -66,3 +66,11 @@ cd build && node tools/capture.mjs preview                     # watch it in a b
 - Skip / redo an episode: edit `next_ep` in `state/progress.json`.
 - Change post time: edit the `cron` lines in `.github/workflows/daily.yml` (UTC).
 - Pause: Actions → Daily What-If short → ⋯ → Disable workflow.
+
+## 3D episodes
+An episode with `"engine": "3d"` and `"project": "engine3d/<name>"` is rendered with the three.js engine in that folder
+(software WebGL in headless Chrome, 1080x1920 at 24 fps, about 45-60 min on GitHub's runner). Its `lines` have `text`
+and `caps`; the shots live in `engine3d/<name>/src/shots.js`. Test locally with the free voice and a short render:
+`KOKORO_DIR=... RENDER_TO=3 python pipeline/run_episode.py --ep 6 --kokoro --no-upload`.
+
+`state/progress.json` can hold a `"queue": [6, ...]`: queued episodes post before `next_ep`.

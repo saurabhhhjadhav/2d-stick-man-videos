@@ -2,10 +2,14 @@ name: Daily What-If short
 
 on:
   schedule:
-    # GitHub often starts scheduled jobs late or skips them at busy times, so there is one main time and two backups.
-    # The guard step skips a scheduled run if anything was posted in the last 12 hours (so only one per day).
-    - cron: '17 12 * * *'       # 5:47 PM IST (main)
-    - cron: '48 12 * * *'       # 6:18 PM IST (backup, only runs if the main one didn't post)
+    # Two posts a day. GitHub often starts scheduled jobs late or skips them at busy times, so each slot has two backups.
+    # The guard step skips a scheduled run if anything was posted in the last 6 hours (so one post per slot).
+    # 3D episodes take ~45-60 min to render, so the morning slot starts early.
+    - cron: '17 3 * * *'        # 8:47 AM IST (morning)
+    - cron: '48 3 * * *'        # 9:18 AM IST (backup)
+    - cron: '23 4 * * *'        # 9:53 AM IST (extra backup)
+    - cron: '17 12 * * *'       # 5:47 PM IST (evening)
+    - cron: '48 12 * * *'       # 6:18 PM IST (backup)
     - cron: '23 13 * * *'       # 6:53 PM IST (extra backup)
   workflow_dispatch:
     inputs:
@@ -31,7 +35,7 @@ concurrency:
 jobs:
   make:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 180
     env:
       ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
       ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
@@ -42,7 +46,7 @@ jobs:
       DRIVE_FOLDER_NAME: ${{ vars.DRIVE_FOLDER_NAME || 'What If - Ready to post' }}
     steps:
       - uses: actions/checkout@v4
-      - name: Posted in the last 12 hours? (scheduled runs only)
+      - name: Posted in the last 6 hours? (scheduled runs only)
         id: guard
         run: |
           if [ "${{ github.event_name }}" = "schedule" ]; then
@@ -54,7 +58,7 @@ jobs:
           for e in log:
               try:
                   t = datetime.datetime.strptime(e['at'], '%Y-%m-%d %H:%M UTC').replace(tzinfo=datetime.timezone.utc)
-                  recent = recent or (now - t).total_seconds() < 12 * 3600
+                  recent = recent or (now - t).total_seconds() < 6 * 3600
               except Exception: pass
           print('skip=' + ('true' if recent else 'false'))
           PY
@@ -95,4 +99,4 @@ jobs:
           git config user.name "what-if bot"
           git config user.email "actions@users.noreply.github.com"
           git add state/progress.json
-          git diff --cached --quiet || (git commit -m "Posted episode $(python -c "import json;print(json.load(open('state/progress.json'))['next_ep']-1)")" && git push)
+          git diff --cached --quiet || (git commit -m "Posted: $(python -c "import json;print(json.load(open('state/progress.json'))['log'][-1]['title'])")" && git pull --rebase -q && git push)
