@@ -1,5 +1,5 @@
 {
- "next_ep": 10,
+ "next_ep": 11,
  "log": [
   {
    "ep": 1,
@@ -48,6 +48,12 @@
    "title": "If a pig rolled in engine oil… PORKSCHE!",
    "at": "2026-12-24 08:57 UTC",
    "drive": "https://drive.google.com/file/d/1-xTyYuTHPWqRqinJnuchongt4kpiZ9ka/view?usp=drivesdk"
+  },
+  {
+   "ep": 10,
+   "title": "If a goat ate four car tires… GOATATTI!",
+   "at": "2026-12-24 09:56 UTC",
+   "drive": "https://drive.google.com/file/d/1pIYP8IrgIsamy6kFlmArRdhDe-B1D1TI/view?usp=drivesdk"
   }
  ],
  "queue": [
