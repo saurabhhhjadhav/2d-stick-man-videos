@@ -35,7 +35,11 @@ The fact must be true and checked. Lines 5–6 have no normal captions: big cust
 8. **TRANSFORMATION on the scream:** white flash, wheels pop out one by one, the body morphs into a long, low
    two-tone hypercar (brand-like silhouette: gold top / black bottom, glass canopy, side scoops, LED strips, rear wing,
    exhaust flames). The face stays on the front. No real logos or the exact signature grille.
-9. **LAUNCH on "STUTUTU":** short burnout (wheel smoke, screech), then it rockets out of the frame in under 2 s, leaving a
+   **NO GAP after the transformation** (the user's note on ep-008: there was a 2-3 s wait before the launch, which killed the
+   intensity). The transformation is done in about 0.4 s, it revs for about 0.3 s, and the burnout starts while the scream is still going.
+   The car must already be launching by the end of the pun word (e.g. scream 16.67 → morph done 17.05 → burnout 17.35 →
+   launch 17.6). Never hold a still car on screen for more than about 0.5 s.
+9. **LAUNCH (starts during the scream, carries on through "STUTUTU"):** short burnout (wheel smoke, screech), then it rockets out of the frame in under 2 s, leaving a
    thick white smoke trail that lingers. **2 small bystander animals** (not more) get blasted spinning into the air.
 
 ## 4. Sound design (all in numpy on top of the voice; ElevenLabs for voice only)
