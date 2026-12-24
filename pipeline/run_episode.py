@@ -291,12 +291,20 @@ def main():
     epf = ROOT / 'episodes' / f'ep-{n:03d}.json'
     if not epf.exists():
         log(f'No episode file for episode {n} ({epf.name}) yet: nothing to post this slot.'); return
-    ep = json.loads(epf.read_text()); is3d = ep.get('engine') == '3d'; spent = 0 if is3d else validate(ep)
+    ep = json.loads(epf.read_text()); is3d = ep.get('engine') == '3d'; spent = 0 if is3d or ep.get('engine') == 'prebuilt' else validate(ep)
     posted = [e for e in state.get('log', []) if e.get('ep') == n]
     if posted and not (a.no_upload or a.estimate or a.check or a.force):
         raise SystemExit(f'episode {n} was already posted on {posted[-1]["at"]} ({posted[-1].get("drive")}). Not uploading it again. Use --force (or the workflow\'s "force" box) if you really want a second copy.')
     log(f'episode {n}: {ep.get("title")} · spends {fmt(spent)}' if ep.get('balance') else f'episode {n}: {ep.get("title")}')
 
+    if ep.get('engine') == 'prebuilt':                                              # already rendered and mixed locally: just post it
+        out = RENDERS / f'ep-{n:03d}.mp4'; RENDERS.mkdir(parents=True, exist_ok=True); shutil.copy(ROOT / ep['video'], out)
+        thumb = RENDERS / f'ep-{n:03d}-thumbnail.jpg'
+        r = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', str(ep.get('thumb_at', 1.0)), '-i', str(out), '-frames:v', '1', '-q:v', '2', str(thumb)])
+        if r.returncode != 0: thumb = None
+        log('prebuilt video:', out)
+        if a.check: return
+        publish(ep, n, state, a, out, thumb); return
     if is3d:
         res = run_3d(ep, n, state, a)
         if a.check: return

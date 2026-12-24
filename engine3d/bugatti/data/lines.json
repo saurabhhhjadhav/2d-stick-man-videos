@@ -1,0 +1,41 @@
+{
+ "duration": 23.38,
+ "lines": [
+  {
+   "i": 0,
+   "text": "If a beetle ate only gold, would it turn into gold?",
+   "start": 0.05,
+   "end": 1.99
+  },
+  {
+   "i": 1,
+   "text": "You see, the golden tortoise beetle can already change color.",
+   "start": 2.37,
+   "end": 7.41
+  },
+  {
+   "i": 2,
+   "text": "It moves fluid under its shell to switch from shiny gold… to bright red.",
+   "start": 7.94,
+   "end": 12.16
+  },
+  {
+   "i": 3,
+   "text": "So if a beetle eats a turbo engine… it becomes a…",
+   "start": 12.36,
+   "end": 16.45
+  },
+  {
+   "i": 4,
+   "text": "BUGATTI!",
+   "start": 16.67,
+   "end": 18.68
+  },
+  {
+   "i": 5,
+   "text": "STUTUTUTU!",
+   "start": 19.01,
+   "end": 21.88
+  }
+ ]
+}

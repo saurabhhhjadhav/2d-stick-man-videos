@@ -1,0 +1,38 @@
+{
+ "title": "अगर मकड़ी नाक में घुस जाए?",
+ "voice": "hm_omega",
+ "speed": 1.08,
+ "lead": 0.35,
+ "outro": 1.2,
+ "gap": 0.22,
+ "music": "none",
+ "sources": [
+  "Fiction (काल्पनिक). Not a real medical scenario."
+ ],
+ "lines": [
+  {
+   "text": "If a beetle ate only gold, would it turn into gold?",
+   "caps": "If a *beetle | ate only *gold | would it *turn | into *gold?"
+  },
+  {
+   "text": "You see, the golden tortoise beetle can already change color.",
+   "caps": "You *see | the *golden | tortoise *beetle | can *already | change *color"
+  },
+  {
+   "text": "It moves fluid under its shell to switch from shiny gold… to bright red.",
+   "caps": "It moves *fluid | under its *shell | to *switch | from shiny *gold… | to bright *red"
+  },
+  {
+   "text": "So if a beetle eats a turbo engine… it becomes a…",
+   "caps": "So if a *beetle | eats a *turbo | *engine… | it *becomes a…"
+  },
+  {
+   "text": "BUGATTI!",
+   "caps": "  "
+  },
+  {
+   "text": "STUTUTUTU!",
+   "caps": "  "
+  }
+ ]
+}
