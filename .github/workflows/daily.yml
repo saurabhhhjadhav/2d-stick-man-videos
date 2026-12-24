@@ -3,7 +3,7 @@ name: Daily What-If short
 on:
   schedule:
     # Two posts a day. GitHub often starts scheduled jobs late or skips them at busy times, so each slot has two backups.
-    # The guard step skips a scheduled run if anything was posted in the last 6 hours (so one post per slot).
+    # The guard step skips a scheduled run if anything was posted in the last 2 hours (so one post per slot).
     # 3D episodes take ~45-60 min to render, so the morning slot starts early.
     - cron: '17 3 * * *'        # 8:47 AM IST (morning)
     - cron: '48 3 * * *'        # 9:18 AM IST (backup)
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main          # always the newest main, so a late run sees posts made since it was queued
-      - name: Posted in the last 6 hours? (scheduled runs only)
+      - name: Posted in the last 2 hours? (scheduled runs only)
         id: guard
         run: |
           if [ "${{ github.event_name }}" = "schedule" ]; then
@@ -60,7 +60,7 @@ jobs:
           for e in log:
               try:
                   t = datetime.datetime.strptime(e['at'], '%Y-%m-%d %H:%M UTC').replace(tzinfo=datetime.timezone.utc)
-                  recent = recent or (now - t).total_seconds() < 6 * 3600
+                  recent = recent or (now - t).total_seconds() < 2 * 3600
               except Exception: pass
           print('skip=' + ('true' if recent else 'false'))
           PY

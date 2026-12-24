@@ -1,0 +1,38 @@
+{
+ "title": "If a pig rolled in engine oil… PORKSCHE!",
+ "voice": "hm_omega",
+ "speed": 1.08,
+ "lead": 0.35,
+ "outro": 1.2,
+ "gap": 0.22,
+ "music": "none",
+ "sources": [
+  "Pigs have very few working sweat glands and wallow in mud to cool down; the mud also protects their skin from sunburn (University of Missouri Extension; Live Science)."
+ ],
+ "lines": [
+  {
+   "text": "If a pig rolled in mud all day, would it turn brown?",
+   "caps": "If a *pig | rolled in *mud | all *day | would it turn *brown?"
+  },
+  {
+   "text": "You see, pigs can barely sweat,",
+   "caps": "You *see | pigs can barely *sweat"
+  },
+  {
+   "text": "so they roll in mud to cool down, and it even works like sunscreen.",
+   "caps": "so they roll in *mud | to cool *down | and it *even | *works | like *sunscreen"
+  },
+  {
+   "text": "So if a pig rolls in engine oil, it becomes a…",
+   "caps": "So if a *pig | rolls in *engine oil | it *becomes a…"
+  },
+  {
+   "text": "PORKSCHE!",
+   "caps": "  "
+  },
+  {
+   "text": "STUTUTUTU!",
+   "caps": "  "
+  }
+ ]
+}
