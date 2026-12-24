@@ -46,6 +46,8 @@ jobs:
       DRIVE_FOLDER_NAME: ${{ vars.DRIVE_FOLDER_NAME || 'What If - Ready to post' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main          # always the newest main, so a late run sees posts made since it was queued
       - name: Posted in the last 6 hours? (scheduled runs only)
         id: guard
         run: |
