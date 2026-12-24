@@ -1,5 +1,5 @@
 {
- "next_ep": 8,
+ "next_ep": 9,
  "log": [
   {
    "ep": 1,
@@ -36,6 +36,12 @@
    "title": "What if a spider crawled into your nose?",
    "at": "2026-12-24 05:23 UTC",
    "drive": "https://drive.google.com/file/d/1I_MfW0qvw-x9R1vK-0yw3JHprcMfg_iS/view?usp=drivesdk"
+  },
+  {
+   "ep": 8,
+   "title": "If a beetle ate only gold… BUGATTI!",
+   "at": "2026-12-24 05:32 UTC",
+   "drive": "https://drive.google.com/file/d/1Zp8djoJOKwJNZJXd4kA5RGTKVCJ3H5tF/view?usp=drivesdk"
   }
  ],
  "queue": [
