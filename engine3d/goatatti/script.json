@@ -1,0 +1,42 @@
+{
+ "title": "If a goat ate four car tires… GOATATTI!",
+ "voice": "hm_omega",
+ "speed": 1.08,
+ "lead": 0.35,
+ "outro": 1.2,
+ "gap": 0.22,
+ "music": "none",
+ "sources": [
+  "Goats have horizontal rectangular pupils giving roughly 320-340 degree vision, and their eyes rotate to keep the pupils level with the ground when they graze (Banks et al. 2015, Science Advances; UC Berkeley)."
+ ],
+ "lines": [
+  {
+   "text": "If a goat ate only grass all day, would it turn green?",
+   "caps": "If a *goat | ate only *grass | all *day | would it turn *green?"
+  },
+  {
+   "text": "You see, goats have rectangular pupils,",
+   "caps": "You *see | goats have *rectangular | *pupils"
+  },
+  {
+   "text": "so they can see almost all the way around them,",
+   "caps": "so they can *see | *almost | all the way *around them"
+  },
+  {
+   "text": "and when they eat, their eyes rotate to stay level.",
+   "caps": "and when they *eat | their eyes *rotate | to stay *level"
+  },
+  {
+   "text": "So if a goat eats four car tires, it becomes a…",
+   "caps": "So if a *goat | eats four *car tires | it *becomes a…"
+  },
+  {
+   "text": "GOATATTI!",
+   "caps": "  "
+  },
+  {
+   "text": "STUTUTUTU!",
+   "caps": "  "
+  }
+ ]
+}
