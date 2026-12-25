@@ -1,0 +1,38 @@
+{
+ "title": "Open wide and say AH",
+ "voice": "hm_omega",
+ "speed": 1.08,
+ "lead": 0.35,
+ "outro": 1.2,
+ "gap": 0.22,
+ "music": "none",
+ "sources": [
+  "Fiction (\u0915\u093e\u0932\u094d\u092a\u0928\u093f\u0915). Not a real medical scenario."
+ ],
+ "lines": [
+  {
+   "text": ".",
+   "caps": "  "
+  },
+  {
+   "text": ".",
+   "caps": "  "
+  },
+  {
+   "text": ".",
+   "caps": "  "
+  },
+  {
+   "text": ".",
+   "caps": "  "
+  },
+  {
+   "text": ".",
+   "caps": "  "
+  },
+  {
+   "text": ".",
+   "caps": "  "
+  }
+ ]
+}
