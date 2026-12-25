@@ -1,5 +1,5 @@
 {
- "next_ep": 13,
+ "next_ep": 14,
  "log": [
   {
    "ep": 1,
@@ -72,6 +72,12 @@
    "title": "Coughing Baby vs Hydrogen Bomb",
    "at": "2026-12-25 11:15 UTC",
    "drive": "https://drive.google.com/file/d/13ZXkbnvLLkDImSdefTs2PEUkf2P41kF-/view?usp=drivesdk"
+  },
+  {
+   "ep": 13,
+   "title": "If a duck swallows an engine… DUCKATI!",
+   "at": "2026-12-25 18:54 UTC",
+   "drive": "https://drive.google.com/file/d/1m2qAt_rKzJ1fZRVxMB-RtSxsrY1Bu1aJ/view?usp=drivesdk"
   }
  ],
  "queue": [],
