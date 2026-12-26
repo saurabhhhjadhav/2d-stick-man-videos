@@ -54,12 +54,13 @@ export function makeBlip() {
   }
   // antenna: curly stalk + the fact-bulb
   const curve = new THREE.CatmullRomCurve3([V3(0, 0.98, -0.02), V3(0.03, 1.12, -0.04), V3(-0.05, 1.22, -0.01), V3(0.02, 1.32, 0)]);
-  M(new THREE.TubeGeometry(curve, 30, 0.014, 8), mat('#13897E'), body);
+  const ant = new THREE.Group(); ant.position.set(0, 0.98, -0.02); body.add(ant);
+  const tg = new THREE.TubeGeometry(curve, 30, 0.014, 8); tg.translate(0, -0.98, 0.02); M(tg, mat('#13897E'), ant);
   const bulbM = new THREE.MeshStandardMaterial({ color: '#FFE36A', emissive: '#FFC21E', emissiveIntensity: 1.4, roughness: 0.2 });
-  const bulb = M(new THREE.SphereGeometry(0.06, 20, 14), bulbM, body, false); bulb.position.set(0.02, 1.38, 0);
-  const halo = M(new THREE.SphereGeometry(0.12, 16, 12), new THREE.MeshBasicMaterial({ color: '#FFE36A', transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false }), body, false); halo.position.copy(bulb.position);
-  const glow = new THREE.PointLight('#FFD84A', 0.8, 2.5); glow.position.copy(bulb.position); body.add(glow);
-  return { group: g, body, arms, legs, eyes: E.eyes, expr: E.expr, bulb, halo,
+  const bulb = M(new THREE.SphereGeometry(0.06, 20, 14), bulbM, ant, false); bulb.position.set(0.02, 0.4, 0.02);
+  const halo = M(new THREE.SphereGeometry(0.12, 16, 12), new THREE.MeshBasicMaterial({ color: '#FFE36A', transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false }), ant, false); halo.position.copy(bulb.position);
+  const glow = new THREE.PointLight('#FFD84A', 0.8, 2.5); glow.position.copy(bulb.position); ant.add(glow);
+  return { group: g, body, arms, legs, ant, eyes: E.eyes, expr: E.expr, bulb, halo,
     /** wave 0..1 raises the right arm; bulb 0..1 lights the fact-bulb */
     pose(wave = 0, bulbK = 1, t = 0) { arms[1].rotation.z = 2.2 * wave + 0.15 * Math.sin(t * 9) * wave; arms[0].rotation.z = -0.2; bulbM.emissiveIntensity = 0.2 + 1.4 * bulbK; halo.visible = bulbK > 0.2; glow.intensity = 0.9 * bulbK; } };
 }

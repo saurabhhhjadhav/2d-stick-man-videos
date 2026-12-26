@@ -7,7 +7,7 @@
 // Use: surface(material, { kind: 'felt' | 'cloth' | 'rubber' | 'stone' | 'skin', scale, bump, rough: [min, max], grain, sss, sssK })
 import * as THREE from 'three';
 
-const NOISE = /* glsl */ `
+export const NOISE = /* glsl */ `
 float sf_h(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float sf_n(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(sf_h(i), sf_h(i + vec3(1,0,0)), f.x), mix(sf_h(i + vec3(0,1,0)), sf_h(i + vec3(1,1,0)), f.x), f.y),

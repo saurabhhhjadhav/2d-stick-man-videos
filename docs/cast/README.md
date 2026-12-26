@@ -18,3 +18,12 @@ Look rules: matte materials (felt / cotton / rubber / stone / skin) via `surface
 - `bakeAO(F, colourFn)`: SDF ambient occlusion baked into vertex colours.
 - `engine.js`: ACES tone mapping, PCF soft shadows, environment reflections, bloom, DOF, GTAO pass (`look.ao`, 0.6–0.8; radius 0.07).
 - `main.js`: motion blur `?mb=3` (3 sub-frames over a 180° shutter, ~3× render time; use for chase scenes / final renders).
+
+## Nature kit + directing (from two reference videos, 26 Dec 2026)
+`engine3d/toadyota/src/core/nature.js`: every technique has one job:
+displacement → rocks/cliffs (`rockGeo`, `cliffGeo`) · procedural texture + edge wear → planks (`woodMat`), bark (`barkMat`) · alpha mask + SSS → leaves/ferns (`leafMat`) ·
+fractal tree (`fractalTree`) · Poisson-disc scatter (`poisson`) · planar reflection + flow-map distortion → lakes (`lakeWater`) · turbulence + particles → waterfalls (`waterfall`) ·
+texture splatting → moss on stone ledges (`rockMat`), grass/dirt/moss ground (`groundMat`) · thin sun shafts (`sunShafts`, keep subtle) · bounce lights as cheap GI (`bounceLights`).
+`src/core/direct.js` — directing: `jump()` (crouch → leap → land squash → settle), `follow()` (damped follow-through for antennas/ears/bells), `focusLight()` (one warm key on the hero, the world a bit dimmer).
+Sound rule: a hit on every contact (steps, takeoff, landing) and a beat of silence right before the big moment. Example: `?mod=naturedemo` (5 stills at t 0–5, directed clip t 5–11) + `bb/clip_mix.py` pattern.
+Camera rule: the camera follows the hero (eased look target); never let the hero leave the frame.
