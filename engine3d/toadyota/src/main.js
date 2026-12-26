@@ -9,14 +9,20 @@ import { makeEngine, RES, AA } from './core/engine.js';
 const cv = document.getElementById('cv'), GL = document.getElementById('gl');
 setCtx(cv.getContext('2d'));
 const OP = (window.OP = { ready: false });
+const QP = new URLSearchParams(location.search), MB = { n: Math.max(1, +(QP.get('mb') || 1)), shutter: (+(QP.get('fps') || 24)) > 0 ? 0.5 / (+(QP.get('fps') || 24)) : 0.02 };
 
 function draw(t) {
   t = clamp(t, 0, T.dur - 1e-4);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.letterSpacing = '0px';
   const S = OP._shots; let i = S.length - 1; while (i > 0 && S[i].at > t) i--;
   const sh = S[i], end = i < S.length - 1 ? S[i + 1].at : T.dur, d = end - sh.at, lt = t - sh.at;
-  const blit = () => ctx.drawImage(GL, 0, 0, W, H);
-  ctx.save(); sh.draw(lt, d, t, blit); ctx.restore();
+  // motion blur: ?mb=N renders N sub-frames across a 180° shutter (half a frame) and averages them
+  const n = MB.n, sh_t = MB.shutter;
+  for (let k = 0; k < n; k++) {
+    const tk = n > 1 ? t - sh_t * (1 - (k + 0.5) / n) : t, ltk = lt - (t - tk);
+    const blit = () => { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1 / (k + 1); ctx.drawImage(GL, 0, 0, W, H); ctx.restore(); };
+    ctx.save(); sh.draw(Math.max(0, ltk), d, Math.max(0, tk), blit); ctx.restore();
+  }
   ctx.globalAlpha = 1; ctx.letterSpacing = '0px';
   const fade = Math.min(clamp(t / 0.25), clamp((T.dur - t) / 0.4));
   if (fade < 1) { ctx.fillStyle = '#000'; ctx.globalAlpha = 1 - fade; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }

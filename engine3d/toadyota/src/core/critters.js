@@ -19,9 +19,9 @@ export function eyePair(parent, { r, x, y, z, skinM, iris = null, slit = false, 
   for (const s of [-1, 1]) {
     const e = new THREE.Group(); e.position.set(s * x, y, z); e.rotation.y = s * spread; rig.add(e);
     M(new THREE.SphereGeometry(r, 24, 18), mat('#FFFFFF', { roughness: 0.15 }), e, false);
-    if (iris) { const ir = M(new THREE.SphereGeometry(r * 0.74, 20, 14), mat(iris, { roughness: 0.2 }), e, false); ir.position.z = r * 0.42; ir.scale.z = 0.55; }
+    if (iris) { const ir = M(new THREE.SphereGeometry(r * 0.74, 20, 14), mat(iris, { roughness: 0.2 }), e, false); ir.position.z = r * 0.6; ir.scale.z = 0.55; }
     const pu = M(slit ? new THREE.BoxGeometry(r * 0.95, r * 0.34, r * 0.1) : new THREE.SphereGeometry(r * (iris ? 0.4 : 0.6), 16, 12), mat('#0E0A08', { roughness: 0.05, clearcoat: 1 }), e, false);
-    pu.position.z = r * (slit ? 0.86 : 0.72); if (!slit) pu.scale.z = 0.5;
+    pu.position.z = r * (slit ? 0.9 : iris ? 0.93 : 0.72); if (!slit) pu.scale.z = 0.5;
     const hl = M(new THREE.SphereGeometry(r * 0.17, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff' }), e, false); hl.position.set(r * 0.3, r * 0.34, r * 0.92); eyes.push(e);
     const lid = M(new THREE.SphereGeometry(r * 1.07, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2), skinM, rig, false); lid.position.copy(e.position); lids.push(lid);
     const b = M(new THREE.CapsuleGeometry(r * 0.17, r * 0.95, 4, 8), mat(browCol, { roughness: 0.5 }), rig, false); b.rotation.z = Math.PI / 2; b.position.set(s * x, y + r * 1.25, z + r * 0.5); b.userData.y0 = y + r * 1.25; brows.push(b);
