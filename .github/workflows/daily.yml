@@ -2,15 +2,11 @@ name: Daily What-If short
 
 on:
   schedule:
-    # Two posts a day. GitHub often starts scheduled jobs late or skips them at busy times, so each slot has two backups.
-    # The guard step skips a scheduled run if anything was posted in the last 2 hours (so one post per slot).
-    # 3D episodes take ~45-60 min to render, so the morning slot starts early.
+    # One post a day, morning batch (changed 26 Dec 2026). GitHub often starts scheduled jobs late or skips them,
+    # so the slot has two backups; the guard step skips a run if anything was posted in the last 2 hours.
     - cron: '17 3 * * *'        # 8:47 AM IST (morning)
     - cron: '48 3 * * *'        # 9:18 AM IST (backup)
     - cron: '23 4 * * *'        # 9:53 AM IST (extra backup)
-    - cron: '30 11 * * *'       # 5:00 PM IST (evening; a 3D render takes ~1-1.5 h, so it posts around 6-6:30 PM)
-    - cron: '1 12 * * *'        # 5:31 PM IST (backup)
-    - cron: '33 12 * * *'       # 6:03 PM IST (extra backup)
   workflow_dispatch:
     inputs:
       ep:
