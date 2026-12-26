@@ -22,7 +22,7 @@ const box = (w, h, d, m, x, y, z, parent) => { const b = new THREE.Mesh(new THRE
 export function buildShots(E) {
   const TL = TLS.cat, S = [], cam = camera(30), dot = K.softDot(); cam.near = 0.05; cam.far = 1600; cam.updateProjectionMatrix(); let BL = () => {};
   const LOOK = { aperture: 0.0004, maxblur: 0.004, bloom: 0.07, bloomThreshold: 0.93, vignette: 0.45, warm: 0.02, grain: 0.008, exposure: 0.95, sat: 1.1, con: 1.1, lift: -0.015, ao: 0.6 };
-  const shoot = (scene, pos, look, fov = 36, x = {}) => { cam.fov = fov; cam.updateProjectionMatrix(); cam.position.copy(pos); cam.lookAt(look); E.render(scene, cam, { ...LOOK, focus: pos.distanceTo(look), ...x }); BL(); };
+  const ZOOM = 1.6; const shoot = (scene, pos, look, fov = 36, x = {}) => { pos = look.clone().add(pos.clone().sub(look).multiplyScalar(x.zoom ?? ZOOM)); cam.fov = Math.min(55, fov * 1.1); cam.updateProjectionMatrix(); cam.position.copy(pos); cam.lookAt(look); E.render(scene, cam, { ...LOOK, focus: pos.distanceTo(look), ...x }); BL(); };
   const shake = (a, t) => V3(Math.sin(t * 71) * a, Math.cos(t * 63) * a, Math.sin(t * 57) * a * 0.5);
   const scr = (v) => { cam.updateMatrixWorld(); const p = v.clone().project(cam); return [(p.x + 1) / 2 * 1080, (1 - p.y) / 2 * 1920]; };
   const flash = (k) => { if (k <= 0) return; ctx.save(); ctx.fillStyle = `rgba(255,255,255,${Math.min(1, k)})`; ctx.fillRect(0, 0, 1080, 1920); ctx.restore(); };
@@ -113,10 +113,11 @@ export function buildShots(E) {
     catY.group.scale.setScalar(1.6); const hp = yardSlither(t).multiplyScalar(1 / 1.6); catY.place((s) => hp.clone().add(V3(s, 0, 0)), t, { grow: 14 * eo(seg(t, T0 + 0.1, T0 + 0.75)), walk: t > T0 + 0.9 ? 1.4 : 0.3 });
     catY.antenna(seg(t, T0 + 0.25, T0 + 0.6)); catY.expr(0.7, 0.2, 0.6); catY.mouth(0.5 + 0.4 * Math.sin(t * 12) * seg(t, T0, T0 + 2));
     burst(silkBits, V3(0.9, 0.4, 1.45), t, T0 + 0.15, 2.5, 2); yKey.setTarget(V3(0.3, 0.4, 1.45));
-    const hx = yardSlither(t).x; shoot(YARD, V3(hx - 2.4, 1.3, 3.9).add(shake(0.025 * seg(t, T0, T0 + 0.6) * (1 - seg(t, T0 + 0.6, T0 + 1)), t)), V3(hx + 0.6, 0.45, 1.45), 40); flash(1 - clamp(lt / 0.2)); pun('CAT-ERPILLAR!', seg(t, T0, T0 + 0.18), t); });
+    const hx = yardSlither(t).x; shoot(YARD, V3(hx - 2.4, 1.3, 3.9).add(shake(0.025 * seg(t, T0, T0 + 0.6) * (1 - seg(t, T0 + 0.6, T0 + 1)), t)), V3(hx + 0.6, 0.45, 1.45), 40, { zoom: 2.0 }); flash(1 - clamp(lt / 0.2)); pun('CAT-ERPILLAR!', seg(t, T0, T0 + 0.18), t); });
 
   // ═════ C1 WIGGLE: living room — slinks in an S under the coffee table, knocks the lamp over ═════
   const ROOM = new THREE.Scene(); sky(ROOM, [[0, '#F3E3C8'], [1, '#F7EBD8']]); N.bounceLights(ROOM, { sky: '#FFF4E0', ground: '#C89A6A', water: '#FFD8A0', sunCol: '#FFE2B0', sunPos: [3, 6, 5], box: 6 });
+  box(30, 0.02, 30, N.woodMat([15, 0.01, 15], { tone: '#A8723F', seed: 5 }), 0, 0.005, 0, ROOM); box(30, 6, 0.1, new THREE.MeshStandardMaterial({ color: '#EBD9BE', roughness: 0.95 }), 0, 3, -1.95, ROOM);
   for (let i = 0; i < 26; i++) box(0.24, 0.04, 9, N.woodMat([0.12, 0.02, 4.5], { tone: ['#B07A4A', '#A8723F', '#B88352'][i % 3], seed: i * 2.3 }), -3.1 + i * 0.245, 0.02, 0, ROOM);
   const wallM = new THREE.MeshStandardMaterial({ color: '#EBD9BE', roughness: 0.95 }); box(7, 3, 0.1, wallM, 0, 1.5, -1.9, ROOM); box(0.1, 3, 6, wallM, -3.2, 1.5, 0.8, ROOM);
   const rug = new THREE.Mesh(new THREE.CircleGeometry(1.4, 48), N.woodMat([1.4, 1.4, 0.01], { tone: '#7A3A6A', seed: 9 })); rug.rotation.x = -Math.PI / 2; rug.position.set(0.4, 0.045, 0.2); ROOM.add(rug);
@@ -157,7 +158,7 @@ export function buildShots(E) {
   rg.computeVertexNormals(); const rground = new THREE.Mesh(rg, N.groundMat()); rground.receiveShadow = true; RIV.add(rground);
   const river = N.lakeWater(60, 3.6, { tint: '#3E9CB0', deep: '#1B5A72', flow: [0.5, 0] }); river.position.set(0, 0.012, 0); RIV.add(river);
   N.poisson(30, 3, 1.2, 9).forEach(([x, z], i) => { const r = new THREE.Mesh(N.rockGeo(0.2 + rnd(i) * 0.25, i + 7), N.rockMat()); r.position.set(x - 15, 0.02, (z < 1.5 ? -1 : 1) * (1.75 + z * 0.25)); RIV.add(r); });
-  [[-5, -5], [-1.5, -6], [3, -5.5], [6, -4], [-6, 4.5], [8, 8]].forEach(([x, z], i) => { const t = N.fractalTree(i + 21, { height: 3.8, depth: 4, sun: V3(-4, 8, 5) }); t.position.set(x, 0, z); RIV.add(t); });
+  [[-5, -5], [-1.5, -6], [3, -5.5], [6, -4], [-6, 4.5], [-9, 9]].forEach(([x, z], i) => { const t = N.fractalTree(i + 21, { height: 3.8, depth: 4, sun: V3(-4, 8, 5) }); t.position.set(x, 0, z); RIV.add(t); });
   const catB = CT.makeCaterpillar(14); RIV.add(catB.group); const BS = 1.7; catB.group.scale.setScalar(BS);
   const cars = ['#E8443A', '#2F6FC9'].map((c) => { const k = C.makeCar({ style: 'pickup', color: c, len: 1.75, wid: 0.84 }); k.group.scale.setScalar(0.22); RIV.add(k.group); return k; });
   add('C4', C4, (lt, d, t) => { const st = eio(seg(lt, 0, 0.55)), gap = lerp(0.1, 0.19, st), Lb = 14.7 * gap * BS;
