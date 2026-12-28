@@ -1,5 +1,5 @@
 {
- "next_ep": 16,
+ "next_ep": 17,
  "log": [
   {
    "ep": 1,
@@ -90,6 +90,12 @@
    "title": "If a moose swallows an engine… MOOSERATI!",
    "at": "2026-12-27 04:06 UTC",
    "drive": "https://drive.google.com/file/d/1lEAaKEW_bTYhv4Mwtfh2g6RnL_fd4xA1/view?usp=drivesdk"
+  },
+  {
+   "ep": 16,
+   "title": "If a bear swallows a racing engine… BEARARI!",
+   "at": "2026-12-28 04:17 UTC",
+   "drive": "https://drive.google.com/file/d/1J9A13p_DNOtDX_vYn-6yNvwtKcH069pX/view?usp=drivesdk"
   }
  ],
  "queue": [],
