@@ -1,5 +1,5 @@
 {
- "next_ep": 18,
+ "next_ep": 19,
  "log": [
   {
    "ep": 1,
@@ -102,6 +102,12 @@
    "title": "If a cat swallows a pillar… CAT-ERPILLAR!",
    "at": "2026-12-29 05:10 UTC",
    "drive": "https://drive.google.com/file/d/1eUuJtmAQWgQNi_-rFF2WtJUe36ACd3LO/view?usp=drivesdk"
+  },
+  {
+   "ep": 18,
+   "title": "Mantis Shrimp vs Pistol Shrimp… who wins?",
+   "at": "2026-12-30 04:10 UTC",
+   "drive": "https://drive.google.com/file/d/1se0olmYb1vp17E3vW9xZAQKyWPiN0cSv/view?usp=drivesdk"
   }
  ],
  "queue": [],
